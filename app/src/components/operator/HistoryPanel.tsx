@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { copy } from "@/lib/copy.id";
 import { Button } from "@/components/ui/Button";
 import type { RecapPayload } from "@/lib/operator-types";
+import { QrModal } from "./QrModal";
 import { apiJson, dayStamp, rupiah } from "./utils";
 
 const STATUS_OPTIONS = ["", "PENDING", "PAID", "PROCESSING", "COMPLETED", "CANCELLED"];
@@ -29,9 +30,11 @@ export function HistoryPanel() {
   const [to, setTo] = useState("");
   const [status, setStatus] = useState("");
   const [method, setMethod] = useState("");
+  const [orderType, setOrderType] = useState("");
   const [q, setQ] = useState("");
   const [payload, setPayload] = useState<RecapPayload | null>(null);
   const [loading, setLoading] = useState(false);
+  const [qrSession, setQrSession] = useState<string | null>(null);
 
   const query = useMemo(() => {
     const params = new URLSearchParams();
@@ -39,9 +42,10 @@ export function HistoryPanel() {
     if (to) params.set("to", to);
     if (status) params.set("status", status);
     if (method) params.set("method", method);
+    if (orderType) params.set("orderType", orderType);
     if (q.trim()) params.set("q", q.trim());
     return params.toString();
-  }, [from, to, status, method, q]);
+  }, [from, to, status, method, orderType, q]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -102,6 +106,19 @@ export function HistoryPanel() {
             <option value="">{copy.common.all}</option>
             <option value="CASH">{copy.paymentMethod.CASH}</option>
             <option value="QRIS">{copy.paymentMethod.QRIS}</option>
+            <option value="WHATSAPP">WhatsApp</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs">
+          <span className="font-display uppercase">Tipe</span>
+          <select
+            className="border-2 border-ink bg-white px-2 py-1"
+            value={orderType}
+            onChange={(e) => setOrderType(e.target.value)}
+          >
+            <option value="">Semua</option>
+            <option value="PO">PO</option>
+            <option value="OTS">OTS</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs">
@@ -153,38 +170,58 @@ export function HistoryPanel() {
           <thead className="sticky top-0 bg-brand-yellow">
             <tr className="text-left font-display uppercase">
               <th className="border-b-2 border-ink px-2 py-1">Kode</th>
+              <th className="border-b-2 border-ink px-2 py-1">Tipe</th>
               <th className="border-b-2 border-ink px-2 py-1">Status</th>
               <th className="border-b-2 border-ink px-2 py-1">Paket</th>
               <th className="border-b-2 border-ink px-2 py-1">Total</th>
               <th className="border-b-2 border-ink px-2 py-1">Metode</th>
               <th className="border-b-2 border-ink px-2 py-1">Dibuat</th>
+              <th className="border-b-2 border-ink px-2 py-1">Aksi</th>
             </tr>
           </thead>
           <tbody>
             {(payload?.items ?? []).map((item) => (
               <tr key={item.id} className="odd:bg-paper">
                 <td className="border-b border-ink/20 px-2 py-1 font-mono">{item.code}</td>
+                <td className="border-b border-ink/20 px-2 py-1">{item.orderType}</td>
                 <td className="border-b border-ink/20 px-2 py-1">
                   {copy.status[item.status as keyof typeof copy.status] ?? item.status}
                   {item.cancelReason === "OPERATOR_AFTER_PAYMENT" && ` (${copy.status.VOID})`}
                 </td>
                 <td className="border-b border-ink/20 px-2 py-1">
-                  {item.packageStripsCount}x Strip
+                  {item.orderType === "PO"
+                    ? item.packageType ?? "PO"
+                    : `${item.packageStripsCount}x Strip`}
                 </td>
                 <td className="border-b border-ink/20 px-2 py-1 font-mono">
                   {rupiah(item.totalAmount)}
                 </td>
                 <td className="border-b border-ink/20 px-2 py-1">
                   {item.paymentMethod
-                    ? copy.paymentMethod[item.paymentMethod as keyof typeof copy.paymentMethod]
+                    ? copy.paymentMethod[item.paymentMethod as keyof typeof copy.paymentMethod] ??
+                      item.paymentMethod
                     : "—"}
                 </td>
                 <td className="border-b border-ink/20 px-2 py-1">{dayStamp(item.createdAt)}</td>
+                <td className="border-b border-ink/20 px-2 py-1">
+                  {item.status === "COMPLETED" &&
+                    item.hasFinal &&
+                    item.softCopyAvailable &&
+                    item.sessionId && (
+                      <Button
+                        size="xs"
+                        variant="primary"
+                        onClick={() => setQrSession(item.sessionId)}
+                      >
+                        {copy.operator.actions.showQr}
+                      </Button>
+                    )}
+                </td>
               </tr>
             ))}
             {!loading && (payload?.items.length ?? 0) === 0 && (
               <tr>
-                <td colSpan={6} className="px-2 py-10 text-center text-ink/40">
+                <td colSpan={8} className="px-2 py-10 text-center text-ink/40">
                   {copy.operator.queue.empty}
                 </td>
               </tr>
@@ -192,6 +229,7 @@ export function HistoryPanel() {
           </tbody>
         </table>
       </section>
+      {qrSession && <QrModal sessionId={qrSession} onClose={() => setQrSession(null)} />}
     </div>
   );
 }

@@ -25,8 +25,23 @@ browser storage.
 Initialize the database:
 
 ```bash
-npm run db:migrate
+npx prisma db push
 ```
+
+The checked-in migration history predates the current Prisma schema, so
+`prisma migrate dev` currently requests a database reset. Do not reset a
+database containing session data; use `db push` for local schema sync until the
+migration history is reconciled.
+
+## Pre-order sessions
+
+Open **Operator → Manajemen PO** to record WhatsApp-paid sessions. Choose
+`STRIP` for 4R (2x6) or `KORAN` for A4. Exclusive PNG frames need transparent
+photo slots (2–6); they are labeled with the PO code and customer name and are
+only served to that PO's active kiosk transaction. Activate one waiting PO,
+then start it from the kiosk splash screen or use **Akses PO** with its code.
+The session skips package/payment selection and returns to regular kiosk mode
+after the final image is saved.
 
 For a public HTTPS QR link during an event:
 

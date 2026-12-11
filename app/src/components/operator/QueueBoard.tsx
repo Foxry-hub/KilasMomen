@@ -383,6 +383,18 @@ export function QueueBoard({ queue, reload, connection }: Props) {
                         {copy.status.VOID}
                       </span>
                     )}
+                    {item.status === "COMPLETED" &&
+                      item.hasFinal &&
+                      item.softCopyAvailable &&
+                      item.sessionId && (
+                        <Button
+                          size="xs"
+                          variant="primary"
+                          onClick={() => setQrSession(item.sessionId)}
+                        >
+                          {copy.operator.actions.showQr}
+                        </Button>
+                      )}
                     <span className="text-ink/60">{dayStamp(item.createdAt)}</span>
                     <span
                       className={[

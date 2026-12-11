@@ -45,10 +45,11 @@ export default function FramePage() {
 
   /* Katalog frame (§7.4). */
   useEffect(() => {
-    kioskJson<{ frames: FrameRow[] }>("/api/kiosk/frames").then((res) => {
+    if (!sessionId) return;
+    kioskJson<{ frames: FrameRow[] }>(`/api/kiosk/frames?transactionId=${encodeURIComponent(transactionId)}`).then((res) => {
       if (res.ok && res.data) setFrames(res.data.frames);
     });
-  }, []);
+  }, [transactionId, sessionId]);
 
   /* Sudah memilih frame → lanjutkan (§7.9). */
   useEffect(() => {
@@ -73,6 +74,10 @@ export default function FramePage() {
   );
 
   const visible = filter === "ALL" ? frames : frames.filter((f) => f.category === filter);
+  const singleExclusive =
+    data?.orderType === "PO" &&
+    data.preOrder?.frameType === "EXCLUSIVE" &&
+    frames.length === 1;
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -81,7 +86,7 @@ export default function FramePage() {
           <h1 className="font-display text-2xl uppercase tracking-tight lg:text-3xl">
             {copy.kiosk.frame.title}
           </h1>
-          <div className="flex flex-wrap gap-2">
+          {!singleExclusive && <div className="flex flex-wrap gap-2">
             {FILTERS.map((f) => (
               <button
                 key={f}
@@ -95,14 +100,34 @@ export default function FramePage() {
                 {copy.frameCategory[f]}
               </button>
             ))}
-          </div>
+          </div>}
         </div>
       </header>
 
       <main className="scrollbar-hidden min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
-        {visible.length === 0 ? (
+        {singleExclusive ? (
+          <div className="mx-auto flex h-full max-w-3xl flex-col items-center justify-center gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={frames[0].thumbnailUrl}
+              alt={frames[0].name}
+              className="max-h-full max-w-full border-4 border-ink bg-white object-contain shadow-brut-lg"
+            />
+            <p className="font-display text-center uppercase">{frames[0].name}</p>
+            <button
+              type="button"
+              disabled={busy || !sessionId}
+              onClick={() => void chooseFrame(frames[0].id)}
+              className="border-4 border-ink bg-brand-green px-8 py-4 font-display text-xl uppercase shadow-brut"
+            >
+              Lanjut Foto
+            </button>
+          </div>
+        ) : visible.length === 0 ? (
           <p className="py-16 text-center font-display text-xl uppercase text-ink/40">
-            {copy.common.none}
+            {data?.orderType === "PO"
+              ? "Frame untuk paket ini belum tersedia. Hubungi operator."
+              : copy.common.none}
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">

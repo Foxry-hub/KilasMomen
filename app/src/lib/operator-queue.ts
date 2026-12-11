@@ -3,6 +3,7 @@
  */
 import { prisma } from "./prisma";
 import { TRANSACTION_STATUS } from "./constants";
+import { isPublicLinkValid, type EventInfo } from "./event-window";
 import type { ProcessingStage, QueueItem, QueuePayload } from "./operator-types";
 
 export type { ProcessingStage, QueueItem, QueuePayload };
@@ -37,9 +38,10 @@ export function deriveStage(row: Row): ProcessingStage | null {
   return "READY";
 }
 
-export function toQueueItem(row: Row, maxHours: number): QueueItem {
+export function toQueueItem(row: Row, info: EventInfo): QueueItem {
   const now = Date.now();
   const ageMs = now - row.createdAt.getTime();
+  const hasFinal = Boolean(row.session?.finalImagePath);
   return {
     id: row.id,
     code: row.code,
@@ -60,8 +62,21 @@ export function toQueueItem(row: Row, maxHours: number): QueueItem {
     frameId: row.session?.frameId ?? null,
     frameName: row.session?.frame?.name ?? null,
     photoCount: row.session?.photos.length ?? 0,
-    hasFinal: Boolean(row.session?.finalImagePath),
-    stale: row.status === TRANSACTION_STATUS.PROCESSING && maxHours > 0 && ageMs > maxHours * 3_600_000,
+    hasFinal,
+    softCopyAvailable:
+      hasFinal &&
+      isPublicLinkValid(
+        {
+          status: row.status,
+          createdAt: row.createdAt,
+          session: row.session ? { finalImagePath: row.session.finalImagePath } : null,
+        },
+        info
+      ),
+    stale:
+      row.status === TRANSACTION_STATUS.PROCESSING &&
+      info.maxHours > 0 &&
+      ageMs > info.maxHours * 3_600_000,
   };
 }
 
@@ -72,7 +87,7 @@ const ACTIVE: string[] = [
 ];
 const STATUS_ORDER: Record<string, number> = { PENDING: 0, PROCESSING: 1, PAID: 2 };
 
-export async function listQueue(maxHours: number): Promise<QueuePayload> {
+export async function listQueue(info: EventInfo): Promise<QueuePayload> {
   const rows = await fetchRows();
   const active: QueueItem[] = [];
   const recent: QueueItem[] = [];
@@ -81,9 +96,9 @@ export async function listQueue(maxHours: number): Promise<QueuePayload> {
 
   for (const row of rows) {
     if (ACTIVE.includes(row.status)) {
-      active.push(toQueueItem(row, maxHours));
+      active.push(toQueueItem(row, info));
     } else {
-      recent.push(toQueueItem(row, maxHours));
+      recent.push(toQueueItem(row, info));
       if (row.status === TRANSACTION_STATUS.COMPLETED) completed++;
       if (row.status === TRANSACTION_STATUS.CANCELLED) cancelled++;
     }

@@ -38,6 +38,7 @@ export interface QueueItem {
   frameName: string | null;
   photoCount: number;
   hasFinal: boolean;
+  softCopyAvailable: boolean;
   stale: boolean;
 }
 
@@ -60,6 +61,8 @@ export interface FrameRow {
   overlayPath: string;
   thumbnailPath: string | null;
   isActive: boolean;
+  isExclusive: boolean;
+  preOrderId: string | null;
   sortOrder: number;
   formatLabel: string;
   overlayUrl: string;
@@ -93,6 +96,8 @@ export interface OperatorStatus {
 export interface RecapItem {
   id: string;
   code: string;
+  orderType: string;
+  packageType: string | null;
   status: string;
   totalAmount: number;
   packageStripsCount: number;
@@ -103,6 +108,7 @@ export interface RecapItem {
   completedAt: string | null;
   sessionId: string | null;
   hasFinal: boolean;
+  softCopyAvailable: boolean;
 }
 
 export interface RecapByKey {

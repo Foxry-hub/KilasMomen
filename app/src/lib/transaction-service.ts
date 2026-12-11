@@ -69,6 +69,73 @@ export async function createPendingTransaction(): Promise<ServiceResult<Transact
   return { ok: true, data: transaction };
 }
 
+/** Buat atau lanjutkan transaksi untuk PO yang sedang dibuka operator. */
+export async function createPreOrderTransaction(
+  poCode: string
+): Promise<ServiceResult<Transaction>> {
+  const preOrder = await prisma.preOrder.findUnique({ where: { poCode } });
+  if (!preOrder || preOrder.status !== "ACTIVE") {
+    return { ok: false, httpStatus: 404, error: "Sesi PO tidak aktif" };
+  }
+
+  const existing = await prisma.transaction.findFirst({
+    where: {
+      preOrderId: preOrder.id,
+      status: {
+        in: [TRANSACTION_STATUS.PAID, TRANSACTION_STATUS.PROCESSING, TRANSACTION_STATUS.CANCELLED],
+      },
+    },
+    include: { session: { include: { photos: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+  if (existing) {
+    if (existing.status === TRANSACTION_STATUS.CANCELLED) {
+      if (existing.session?.finalImagePath || existing.session?.photos.length) {
+        return { ok: false, httpStatus: 409, error: "PO yang dibatalkan sudah memiliki foto" };
+      }
+      const resumed = await prisma.transaction.update({
+        where: { id: existing.id },
+        data: {
+          status: TRANSACTION_STATUS.PAID,
+          cancelReason: null,
+          cancelledAt: null,
+          processingAt: null,
+          session: existing.session
+            ? { update: { frameId: null, filterChosen: "ORIGINAL" } }
+            : undefined,
+        },
+      });
+      return { ok: true, data: resumed };
+    }
+    if (
+      existing.status === TRANSACTION_STATUS.PAID ||
+      existing.status === TRANSACTION_STATUS.PROCESSING
+    ) {
+      return { ok: true, data: existing };
+    }
+  }
+
+  await ensureEventOpen();
+  const now = new Date();
+  const transaction = await prisma.transaction.create({
+    data: {
+      code: await generateDailyCode(),
+      publicToken: generatePublicToken(),
+      orderType: "PO",
+      preOrderId: preOrder.id,
+      status: TRANSACTION_STATUS.PAID,
+      totalAmount: preOrder.price,
+      packageStripsCount: 1,
+      paymentMethod: "WHATSAPP",
+      paidAt: now,
+      expiresAt: new Date(now.getTime() + TRANSACTION_TIMEOUT_MS),
+    },
+  });
+  await touchEvent();
+  publish("transaction", { action: "po-created", id: transaction.id, code: transaction.code });
+  return { ok: true, data: transaction };
+}
+
 /* --------------------------------------------------------------- Paket */
 
 /** Set paket (hanya saat PENDING). Harga dihitung server. */
@@ -294,6 +361,10 @@ export async function getActiveTransaction(): Promise<Transaction | null> {
       status: {
         in: [TRANSACTION_STATUS.PENDING, TRANSACTION_STATUS.PAID, TRANSACTION_STATUS.PROCESSING],
       },
+      OR: [
+        { session: { is: null } },
+        { session: { is: { finalImagePath: null } } },
+      ],
     },
     orderBy: { createdAt: "desc" },
   });

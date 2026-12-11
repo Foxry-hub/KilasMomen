@@ -11,6 +11,6 @@ export async function GET() {
   if (guard) return guard;
 
   const info = await getEventInfo();
-  const payload = await listQueue(info.maxHours);
+  const payload = await listQueue(info);
   return NextResponse.json(payload);
 }

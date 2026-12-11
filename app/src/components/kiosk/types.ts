@@ -55,6 +55,14 @@ export interface KioskStatusView {
   totalAmount: number;
   packageStripsCount: number;
   paymentMethod: string | null;
+  orderType: string;
+  preOrder: {
+    id: string;
+    poCode: string;
+    customerName: string;
+    packageType: string;
+    frameType: string;
+  } | null;
   expiresAt: string;
   serverTime: string;
   session: KioskSessionView | null;

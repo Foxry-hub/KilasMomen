@@ -102,6 +102,13 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     },
   });
 
+  if (session.transaction.orderType === "PO" && session.transaction.preOrderId) {
+    await prisma.preOrder.updateMany({
+      where: { id: session.transaction.preOrderId, status: "ACTIVE" },
+      data: { status: "COMPLETED" },
+    });
+  }
+
   publish("session", { action: "final", sessionId: id });
   return NextResponse.json({ ok: true, finalUrl: `/api/media/${sessionFinalRelativePath(id)}` });
 }

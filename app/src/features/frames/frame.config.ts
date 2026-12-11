@@ -31,6 +31,7 @@ export const PAPER_PRESETS = {
   "2x6": { widthIn: 2, heightIn: 6 },
   "8x10": { widthIn: 8, heightIn: 10 },
   A6: { widthIn: 4.13, heightIn: 5.83 },
+  A4: { widthIn: 8.27, heightIn: 11.69 },
 } as const;
 
 export type PaperId = keyof typeof PAPER_PRESETS;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireOperator } from "@/lib/operator-api";
 import { computeRecap, listHistory, recapToCsv, type HistoryFilters } from "@/lib/recap";
+import { getEventInfo, isPublicLinkValid } from "@/lib/event-window";
 
 function parseFilters(url: URL): HistoryFilters {
   const filters: HistoryFilters = {};
@@ -12,6 +13,8 @@ function parseFilters(url: URL): HistoryFilters {
   if (status) filters.status = status;
   const method = url.searchParams.get("method");
   if (method) filters.method = method;
+  const orderType = url.searchParams.get("orderType");
+  if (orderType === "PO" || orderType === "OTS") filters.orderType = orderType;
   const q = url.searchParams.get("q");
   if (q) filters.q = q;
   return filters;
@@ -36,12 +39,18 @@ export async function GET(request: Request) {
     });
   }
 
-  const [recap, rows] = await Promise.all([computeRecap(filters), listHistory(filters)]);
+  const [recap, rows, eventInfo] = await Promise.all([
+    computeRecap(filters),
+    listHistory(filters),
+    getEventInfo(),
+  ]);
   return NextResponse.json({
     recap,
     items: rows.map((row) => ({
       id: row.id,
       code: row.code,
+      orderType: row.orderType,
+      packageType: row.preOrder?.packageType ?? null,
       status: row.status,
       totalAmount: row.totalAmount,
       packageStripsCount: row.packageStripsCount,
@@ -52,6 +61,16 @@ export async function GET(request: Request) {
       completedAt: row.completedAt?.toISOString() ?? null,
       sessionId: row.session?.id ?? null,
       hasFinal: Boolean(row.session?.finalImagePath),
+      softCopyAvailable:
+        Boolean(row.session?.finalImagePath) &&
+        isPublicLinkValid(
+          {
+            status: row.status,
+            createdAt: row.createdAt,
+            session: row.session ? { finalImagePath: row.session.finalImagePath } : null,
+          },
+          eventInfo
+        ),
     })),
   });
 }

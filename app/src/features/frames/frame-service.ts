@@ -67,6 +67,8 @@ export interface FrameRow {
   overlayPath: string;
   thumbnailPath: string | null;
   isActive: boolean;
+  isExclusive: boolean;
+  preOrderId: string | null;
   sortOrder: number;
   formatLabel: string;
   overlayUrl: string;
@@ -90,6 +92,8 @@ export function serializeFrame(frame: Frame): FrameRow {
     overlayPath,
     thumbnailPath,
     isActive: frame.isActive,
+    isExclusive: frame.isExclusive,
+    preOrderId: frame.preOrderId,
     sortOrder: frame.sortOrder,
     formatLabel: formatLabel(frame.canvasWidth, frame.canvasHeight, config?.print.paper ?? "4R"),
     overlayUrl: `/api/media/${overlayPath}`,
@@ -105,6 +109,8 @@ export interface CreateFrameInput {
   /** Slot/profil yang disesuaikan operator (opsional; divalidasi terhadap hasil analisis). */
   slots?: Slot[];
   print?: PrintProfileConfig;
+  isExclusive?: boolean;
+  preOrderId?: string | null;
 }
 
 function targetSlotsForCategory(category: FrameCategory, requested?: number): number | undefined {
@@ -191,10 +197,6 @@ export async function createFrame(input: CreateFrameInput): Promise<Frame> {
 
   const id = randomUUID();
   await fs.mkdir(FRAMES_DIR, { recursive: true });
-  await fs.writeFile(path.join(FRAMES_DIR, `${id}.png`), input.file);
-  const thumb = await makeThumb(input.file, THUMB_MAX_SIDE);
-  await fs.writeFile(path.join(FRAMES_DIR, `${id}.thumb.png`), thumb);
-
   const suggestion = suggestPrintProfile(
     result.width,
     result.height,
@@ -211,19 +213,36 @@ export async function createFrame(input: CreateFrameInput): Promise<Frame> {
     };
   const config: SlotsConfig = { version: 2, slots, print };
 
-  return prisma.frame.create({
-    data: {
-      id,
-      name: sanitizeName(input.name),
-      category: input.category,
-      isRecommended: input.isRecommended,
-      slotCount,
-      slotsConfig: serializeSlotsConfig(config),
-      overlayPath: frameOverlayRelativePath(id),
-      thumbnailPath: frameThumbRelativePath(id),
-      canvasWidth: result.width,
-      canvasHeight: result.height,
-      isActive: true,
-    },
-  });
+  const overlayFile = path.join(FRAMES_DIR, `${id}.png`);
+  const thumbnailFile = path.join(FRAMES_DIR, `${id}.thumb.png`);
+  try {
+    await fs.writeFile(overlayFile, input.file);
+    await fs.writeFile(thumbnailFile, await makeThumb(input.file, THUMB_MAX_SIDE));
+    return await prisma.frame.create({
+      data: {
+        id,
+        name: sanitizeName(input.name),
+        category: input.category,
+        isRecommended: input.isRecommended,
+        slotCount,
+        slotsConfig: serializeSlotsConfig(config),
+        overlayPath: frameOverlayRelativePath(id),
+        thumbnailPath: frameThumbRelativePath(id),
+        canvasWidth: result.width,
+        canvasHeight: result.height,
+        isActive: true,
+        isExclusive: input.isExclusive ?? false,
+        preOrderId: input.preOrderId ?? null,
+      },
+    });
+  } catch (error) {
+    await Promise.all(
+      [overlayFile, thumbnailFile].map((file) =>
+        fs.rm(file, { force: true }).catch((cleanupError: unknown) => {
+          console.error("Failed to clean up incomplete frame upload:", cleanupError);
+        })
+      )
+    );
+    throw error;
+  }
 }

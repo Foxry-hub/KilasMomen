@@ -11,7 +11,10 @@ model Transaction {
   id                 String        @id @default(cuid())
   code               String        @unique
   packageStripsCount Int           @default(1)
-  paymentMethod      String? // "QRIS" | "CASH"
+  orderType          String        @default("OTS") // OTS | PO
+  preOrderId         String?
+  preOrder           PreOrder?     @relation(fields: [preOrderId], references: [id])
+  paymentMethod      String? // "QRIS" | "CASH" | "WHATSAPP"
   totalAmount        Int           @default(0)
   status             String        @default("PENDING") // PENDING | PAID | PROCESSING | COMPLETED | CANCELLED
   createdAt          DateTime      @default(now())
@@ -28,6 +31,22 @@ model Transaction {
 
   @@index([status, createdAt])
   @@index([status, expiresAt])
+  @@index([preOrderId])
+}
+
+model PreOrder {
+  id           String        @id @default(cuid())
+  poCode       String        @unique
+  customerName String
+  packageType  String // STRIP | KORAN
+  price        Int
+  frameType    String // EXCLUSIVE | REGULAR
+  status       String        @default("WAITING") // WAITING | ACTIVE | COMPLETED
+  createdAt    DateTime      @default(now())
+  frames       Frame[]
+  transactions Transaction[]
+
+  @@index([status, createdAt])
 }
 
 model PhotoSession {
@@ -59,21 +78,26 @@ model Photo {
 }
 
 model Frame {
-  id            String  @id @default(cuid())
+  id            String    @id @default(cuid())
   name          String
   category      String // "TWO" | "THREE" | "MANY"
-  isRecommended Boolean @default(false)
+  isRecommended Boolean   @default(false)
   slotCount     Int
   slotsConfig   String // JSON v2: { version, slots:[{x,y,w,h}], print:{dpi,paper,widthIn,heightIn,fit} }
   overlayPath   String
-  isActive      Boolean @default(true)
+  isActive      Boolean   @default(true)
+  isExclusive   Boolean   @default(false)
+  preOrderId    String?
+  preOrder      PreOrder? @relation(fields: [preOrderId], references: [id], onDelete: Cascade)
 
   canvasWidth   Int // dimensi ASLI PNG (sharp.metadata), TANPA default
   canvasHeight  Int // dimensi ASLI PNG, TANPA default
   thumbnailPath String?
-  sortOrder     Int      @default(0)
-  createdAt     DateTime @default(now())
+  sortOrder     Int            @default(0)
+  createdAt     DateTime       @default(now())
   sessions      PhotoSession[]
+
+  @@index([preOrderId, isExclusive])
 }
 
 model Setting {

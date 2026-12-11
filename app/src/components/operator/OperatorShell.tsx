@@ -9,6 +9,7 @@ import { useKioskStatus } from "./useKioskStatus";
 
 const NAV = [
   { href: "/operator", label: copy.operator.nav.queue },
+  { href: "/operator/po", label: "Manajemen PO" },
   { href: "/operator/frames", label: copy.operator.nav.frames },
   { href: "/operator/riwayat", label: copy.operator.nav.history },
   { href: "/operator/pengaturan", label: copy.operator.nav.settings },

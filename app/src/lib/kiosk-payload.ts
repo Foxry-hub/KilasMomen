@@ -5,7 +5,10 @@
 import type { Prisma } from "@prisma/client";
 
 export type KioskTransaction = Prisma.TransactionGetPayload<{
-  include: { session: { include: { frame: true; photos: true } } };
+  include: {
+    session: { include: { frame: true; photos: true } };
+    preOrder: true;
+  };
 }>;
 
 export interface KioskPhotoRef {
@@ -43,6 +46,14 @@ export interface KioskStatusView {
   totalAmount: number;
   packageStripsCount: number;
   paymentMethod: string | null;
+  orderType: string;
+  preOrder: {
+    id: string;
+    poCode: string;
+    customerName: string;
+    packageType: string;
+    frameType: string;
+  } | null;
   expiresAt: string;
   serverTime: string;
   session: KioskSessionView | null;
@@ -120,6 +131,16 @@ export function buildKioskStatus(t: KioskTransaction): KioskStatusView {
     totalAmount: t.totalAmount,
     packageStripsCount: t.packageStripsCount,
     paymentMethod: t.paymentMethod,
+    orderType: t.orderType,
+    preOrder: t.preOrder
+      ? {
+          id: t.preOrder.id,
+          poCode: t.preOrder.poCode,
+          customerName: t.preOrder.customerName,
+          packageType: t.preOrder.packageType,
+          frameType: t.preOrder.frameType,
+        }
+      : null,
     expiresAt: t.expiresAt.toISOString(),
     serverTime: new Date().toISOString(),
     session: s
@@ -137,7 +158,9 @@ export function buildKioskStatus(t: KioskTransaction): KioskStatusView {
                   canvasWidth: s.frame.canvasWidth,
                   canvasHeight: s.frame.canvasHeight,
                   slots: cfg.slots,
-                  overlayUrl: `/api/media/${s.frame.overlayPath}`,
+                  overlayUrl: s.frame.isExclusive
+                    ? `/api/media/${s.frame.overlayPath}?transactionId=${encodeURIComponent(t.id)}`
+                    : `/api/media/${s.frame.overlayPath}`,
                   print: cfg.print,
                 }
               : null,
@@ -161,4 +184,5 @@ export function buildKioskStatus(t: KioskTransaction): KioskStatusView {
 
 export const KIOSK_TRANSACTION_INCLUDE = {
   session: { include: { frame: true, photos: true } },
+  preOrder: true,
 } as const;

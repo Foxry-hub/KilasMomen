@@ -10,6 +10,7 @@ export interface HistoryFilters {
   to?: Date;
   status?: string;
   method?: string;
+  orderType?: string;
   q?: string;
 }
 
@@ -23,6 +24,7 @@ function buildWhere(filters: HistoryFilters) {
   }
   if (filters.status) where.status = filters.status;
   if (filters.method) where.paymentMethod = filters.method;
+  if (filters.orderType) where.orderType = filters.orderType;
   if (filters.q) where.code = { contains: filters.q };
   return where;
 }
@@ -30,7 +32,10 @@ function buildWhere(filters: HistoryFilters) {
 export async function listHistory(filters: HistoryFilters) {
   return prisma.transaction.findMany({
     where: buildWhere(filters),
-    include: { session: { select: { id: true, finalImagePath: true, frameId: true } } },
+    include: {
+      session: { select: { id: true, finalImagePath: true, frameId: true } },
+      preOrder: { select: { packageType: true } },
+    },
     orderBy: { createdAt: "desc" },
     take: 1000,
   });
@@ -143,6 +148,7 @@ export function recapToCsv(
 ): string {
   const header = [
     "Kode",
+    "Tipe Pesanan",
     "Dibuat",
     "Status",
     "Metode",
@@ -157,6 +163,7 @@ export function recapToCsv(
     lines.push(
       [
         csvCell(row.code),
+        csvCell(row.orderType),
         csvCell(row.createdAt.toISOString()),
         csvCell(row.status),
         csvCell(row.paymentMethod),

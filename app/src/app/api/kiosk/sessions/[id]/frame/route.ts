@@ -22,7 +22,7 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
 
   const session = await prisma.photoSession.findUnique({
     where: { id },
-    include: { transaction: true },
+    include: { transaction: { include: { preOrder: true } } },
   });
   if (!session) return notFound("Sesi tidak ditemukan");
   if (session.transaction.status !== TRANSACTION_STATUS.PROCESSING) {
@@ -31,6 +31,30 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
 
   const frame = await prisma.frame.findUnique({ where: { id: frameId } });
   if (!frame || !frame.isActive) return badRequest("Frame tidak tersedia");
+
+  const transaction = session.transaction;
+  const preOrder = transaction.preOrder;
+  if (transaction.orderType === "PO" && !preOrder) {
+    return badRequest("Data PO tidak valid");
+  }
+  if (transaction.orderType === "PO" && preOrder?.status !== "ACTIVE") {
+    return conflict(transaction.status, "Sesi PO tidak aktif");
+  }
+  const expectedPaper = preOrder?.packageType === "KORAN" ? "A4" : "4R";
+  const isAllowed =
+    transaction.orderType === "PO" && preOrder?.frameType === "EXCLUSIVE"
+      ? frame.isExclusive && frame.preOrderId === preOrder.id
+      : !frame.isExclusive && frame.preOrderId === null;
+  if (!isAllowed) return badRequest("Frame tidak tersedia untuk sesi ini");
+  if (transaction.orderType === "PO") {
+    let print: { paper?: string } | null = null;
+    try {
+      print = JSON.parse(frame.slotsConfig).print;
+    } catch {
+      return badRequest("Profil cetak frame tidak valid");
+    }
+    if (print?.paper !== expectedPaper) return badRequest("Ukuran frame tidak sesuai paket PO");
+  }
 
   await prisma.photoSession.update({
     where: { id },

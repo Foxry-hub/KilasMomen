@@ -19,7 +19,7 @@ export default function CapturePage() {
   const params = useParams<{ sessionId: string }>();
   const searchParams = useSearchParams();
   const sessionId = params?.sessionId ?? "";
-  const retakeParam = searchParams.get("retake");
+  const retakeParam = searchParams.get("retake") ?? searchParams.get("shotIndex");
   const retakeMode = retakeParam !== null;
   const requestedShot = retakeParam === null ? NaN : Number(retakeParam);
   const retakeShot =
@@ -36,11 +36,16 @@ export default function CapturePage() {
 
   const cancelledRef = useRef(false);
   const startedRef = useRef(false);
+  const hasNavigatedRef = useRef(false);
   const uploadsRef = useRef<Promise<unknown>[]>([]);
 
   const reviewPath = `/kiosk/session/${sessionId}/review`;
-  const editorPath = `/kiosk/session/${sessionId}/editor`;
   const donePath = `/kiosk/session/${sessionId}/done`;
+  const navigateToReview = useCallback(() => {
+    if (hasNavigatedRef.current) return;
+    hasNavigatedRef.current = true;
+    router.replace(reviewPath);
+  }, [reviewPath, router]);
 
   const { data, connection } = useKioskSession(sessionId, {
     onCancelled: () => {
@@ -88,12 +93,12 @@ export default function CapturePage() {
     }
     if (retakeMode) {
       if (!retakeShot || !s.photos.some((photo) => photo.shotIndex === retakeShot)) {
-        router.replace(reviewPath);
+        navigateToReview();
       }
       return;
     }
-    if (s.photoCount >= SHOT_COUNT) router.replace(editorPath);
-  }, [data, router, donePath, editorPath, retakeMode, retakeShot, reviewPath]);
+    if (s.photoCount >= SHOT_COUNT && !startedRef.current) navigateToReview();
+  }, [data, router, donePath, retakeMode, retakeShot, navigateToReview]);
 
   const upload = useCallback(
     (shotIndex: number, blob: Blob) => {
@@ -151,9 +156,9 @@ export default function CapturePage() {
         startedRef.current = false;
         return;
       }
-      router.replace(reviewPath);
+      navigateToReview();
     },
-    [capture, countdownSec, reviewPath, router, sessionId]
+    [capture, countdownSec, navigateToReview, sessionId]
   );
 
   const runSession = useCallback(
@@ -182,9 +187,9 @@ export default function CapturePage() {
       setCountdown(null);
       if (cancelledRef.current) return;
       await Promise.allSettled(uploadsRef.current);
-      if (!cancelledRef.current) router.replace(reviewPath);
+      if (!cancelledRef.current) navigateToReview();
     },
-    [countdownSec, capture, upload, router, reviewPath]
+    [countdownSec, capture, upload, navigateToReview]
   );
 
   /* Mulai otomatis setelah kamera aktif & sesi termuat (§7.5). */
@@ -195,7 +200,7 @@ export default function CapturePage() {
     if (retakeMode) {
       if (!retakeShot || retakeError) return;
       if (!data.session.photos.some((photo) => photo.shotIndex === retakeShot)) {
-        router.replace(reviewPath);
+        navigateToReview();
         return;
       }
       startedRef.current = true;
@@ -207,7 +212,7 @@ export default function CapturePage() {
 
     const start = data.session.photoCount + 1;
     if (start > SHOT_COUNT) {
-      router.replace(editorPath);
+      navigateToReview();
       return;
     }
     startedRef.current = true;
@@ -222,8 +227,7 @@ export default function CapturePage() {
     runRetake,
     runSession,
     router,
-    reviewPath,
-    editorPath,
+    navigateToReview,
   ]);
 
   return (
