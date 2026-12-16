@@ -36,7 +36,8 @@ function sortReadingOrder<T extends Slot>(slots: T[]): T[] {
     const row = rows.find(
       (r) => Math.abs(r[0].y + r[0].h / 2 - (s.y + s.h / 2)) < DETECT.rowToleranceRatio * r[0].h
     );
-    row ? row.push(s) : rows.push([s]);
+    if (row) row.push(s);
+    else rows.push([s]);
   }
   return rows.flatMap((r) => r.sort((a, b) => a.x - b.x));
 }

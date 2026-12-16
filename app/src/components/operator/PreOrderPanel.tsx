@@ -45,20 +45,31 @@ export function PreOrderPanel() {
     }
   }, []);
 
-  const loadPackagePrices = useCallback(async () => {
-    const { ok, data } = await apiJson<{ packagePrices: PackagePriceRow[] }>(
-      "/api/operator/settings"
-    );
-    if (ok) {
-      setPackagePrices(data.packagePrices ?? []);
-      setPackageOptionId((current) => current || `${data.packagePrices?.[0]?.id ?? ""}:OWN`);
-    }
-  }, []);
-
   useEffect(() => {
-    void reload();
-    void loadPackagePrices();
-  }, [loadPackagePrices, reload]);
+    let active = true;
+    apiJson<{ items: PreOrderRow[] }>("/api/operator/pre-orders")
+      .then(({ ok, data }) => {
+        if (!active) return;
+        if (ok) setItems(data.items);
+        else setError((data as { error?: string }).error ?? "Gagal memuat daftar PO");
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Gagal memuat daftar PO");
+      });
+    apiJson<{ packagePrices: PackagePriceRow[] }>("/api/operator/settings")
+      .then(({ ok, data }) => {
+        if (!active || !ok) return;
+        const prices = data.packagePrices ?? [];
+        setPackagePrices(prices);
+        setPackageOptionId((current) => current || `${prices[0]?.id ?? ""}:OWN`);
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Gagal memuat harga paket");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLocaleLowerCase();

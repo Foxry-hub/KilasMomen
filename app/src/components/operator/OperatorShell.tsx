@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { copy } from "@/lib/copy.id";
-import { apiJson } from "./utils";
+import { apiJson, OPERATOR_UNAUTHORIZED_EVENT } from "./utils";
 import { StatusHeader } from "./StatusHeader";
 import { useKioskStatus } from "./useKioskStatus";
 
@@ -18,11 +19,18 @@ const NAV = [
 /** Kerangka panel operator: brand, status, navigasi (§6.2). */
 export function OperatorShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { status } = useKioskStatus();
+
+  useEffect(() => {
+    const handleUnauthorized = () => router.replace("/operator/login");
+    window.addEventListener(OPERATOR_UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => window.removeEventListener(OPERATOR_UNAUTHORIZED_EVENT, handleUnauthorized);
+  }, [router]);
 
   const logout = async () => {
     await apiJson("/api/operator/logout", { method: "POST", body: {} });
-    window.location.href = "/operator/login";
+    router.replace("/operator/login");
   };
 
   return (

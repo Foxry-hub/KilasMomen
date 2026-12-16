@@ -63,7 +63,23 @@ export function SettingsPanel() {
   };
 
   useEffect(() => {
-    void load();
+    let active = true;
+    apiJson<{
+      settings: Record<string, string>;
+      packagePrices: PackagePriceRow[];
+    }>("/api/operator/settings")
+      .then(({ ok, data }) => {
+        if (!active || !ok) return;
+        setSettings(data.settings ?? {});
+        setPackagePrices(data.packagePrices ?? []);
+      })
+      .catch((reason: unknown) => {
+        if (!active) return;
+        setNotice(reason instanceof Error ? reason.message : "Gagal memuat pengaturan");
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const set = (key: string, value: string) =>

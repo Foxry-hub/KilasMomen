@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { badRequest, conflict, fromService, notFound, requireOperator } from "@/lib/operator-api";
 import { cancelByOperator } from "@/lib/transaction-service";
 import { prisma } from "@/lib/prisma";

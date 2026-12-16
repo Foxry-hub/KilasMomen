@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { copy } from "@/lib/copy.id";
 import { Button } from "@/components/ui/Button";
 import type { RecapPayload } from "@/lib/operator-types";
@@ -33,7 +33,8 @@ export function HistoryPanel() {
   const [orderType, setOrderType] = useState("");
   const [q, setQ] = useState("");
   const [payload, setPayload] = useState<RecapPayload | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [qrSession, setQrSession] = useState<string | null>(null);
 
   const query = useMemo(() => {
@@ -47,16 +48,30 @@ export function HistoryPanel() {
     return params.toString();
   }, [from, to, status, method, orderType, q]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const { ok, data } = await apiJson<RecapPayload>(`/api/operator/recap?${query}`);
-    setLoading(false);
-    if (ok) setPayload(data);
-  }, [query]);
+  const loading = loadedQuery !== query;
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    apiJson<RecapPayload & { error?: string }>(`/api/operator/recap?${query}`)
+      .then(({ ok, data }) => {
+        if (!active) return;
+        if (ok) {
+          setPayload(data);
+          setLoadError(null);
+        } else {
+          setLoadError(data.error ?? "Gagal memuat riwayat");
+        }
+        setLoadedQuery(query);
+      })
+      .catch((reason: unknown) => {
+        if (!active) return;
+        setLoadError(reason instanceof Error ? reason.message : "Gagal memuat riwayat");
+        setLoadedQuery(query);
+      });
+    return () => {
+      active = false;
+    };
+  }, [query]);
 
   const recap = payload?.recap;
 
@@ -138,6 +153,12 @@ export function HistoryPanel() {
           </Button>
         </a>
       </div>
+
+      {loadError && (
+        <p role="alert" className="border-2 border-ink bg-brand-red px-3 py-1.5 font-sans text-xs font-semibold text-white">
+          {loadError}
+        </p>
+      )}
 
       {recap && (
         <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">

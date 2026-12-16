@@ -21,20 +21,17 @@ export async function GET(
   }
 
   const zip = new JSZip();
-  let added = 0;
   for (const photo of photos) {
     const absolute = resolveStoragePath(photo.filePath);
-    if (!absolute) continue;
+    if (!absolute) {
+      return NextResponse.json({ error: "Foto mentah tidak ditemukan" }, { status: 404 });
+    }
     try {
       zip.file(`Foto-${photo.shotIndex}.jpg`, await fs.readFile(absolute));
-      added += 1;
-    } catch {
-      /* lewati foto yang gagal dibaca */
+    } catch (error) {
+      console.error("Raw photo ZIP read failed:", error);
+      return NextResponse.json({ error: "Gagal menyiapkan foto mentah" }, { status: 500 });
     }
-  }
-
-  if (added === 0) {
-    return NextResponse.json({ error: "Foto mentah tidak ditemukan" }, { status: 404 });
   }
 
   const buffer = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });

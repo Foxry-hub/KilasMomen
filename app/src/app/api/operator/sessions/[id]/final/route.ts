@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { notFound, requireOperator } from "@/lib/operator-api";
 import { getSession, sessionFinalAbsolutePath } from "@/lib/session-output";
 import { serveStorageFile } from "@/lib/media";

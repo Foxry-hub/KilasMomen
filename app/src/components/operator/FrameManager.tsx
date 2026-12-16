@@ -196,8 +196,20 @@ export function FrameManager() {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    apiJson<{ frames: FrameRow[] }>("/api/operator/frames")
+      .then(({ ok, data }) => {
+        if (active && ok) setFrames(data.frames ?? []);
+      })
+      .catch((reason: unknown) => {
+        if (!active) return;
+        const message = reason instanceof Error ? reason.message : copy.errors.generic;
+        setNotice(message);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const patch = async (id: string, body: Record<string, unknown>) => {
     const { ok, data } = await apiJson(`/api/operator/frames/${id}`, { method: "PATCH", body });

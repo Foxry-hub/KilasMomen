@@ -97,6 +97,7 @@ export async function createPreOrderTransaction(
         where: { id: existing.id },
         data: {
           status: TRANSACTION_STATUS.PAID,
+          frameType: preOrder.packageType,
           cancelReason: null,
           cancelledAt: null,
           processingAt: null,
@@ -123,6 +124,7 @@ export async function createPreOrderTransaction(
       publicToken: generatePublicToken(),
       orderType: "PO",
       preOrderId: preOrder.id,
+      frameType: preOrder.packageType,
       status: TRANSACTION_STATUS.PAID,
       totalAmount: preOrder.price,
       packageStripsCount: 1,
@@ -234,39 +236,67 @@ export async function startProcessing(
   id: string
 ): Promise<ServiceResult<{ sessionId: string }>> {
   const now = new Date();
-  const current = await prisma.transaction.findUnique({
-    where: { id },
-    include: { session: true },
+  let shouldPublish = false;
+  const result = await prisma.$transaction(async (tx): Promise<ServiceResult<{ sessionId: string }>> => {
+    let current = await tx.transaction.findUnique({
+      where: { id },
+      include: { session: true },
+    });
+    if (!current) return { ok: false, httpStatus: 404, error: "Transaksi tidak ditemukan" };
+    if (current.status === TRANSACTION_STATUS.CANCELLED) {
+      return conflict(TRANSACTION_STATUS.CANCELLED, "Transaksi sudah dibatalkan");
+    }
+    if (current.status === TRANSACTION_STATUS.COMPLETED) {
+      return conflict(TRANSACTION_STATUS.COMPLETED, "Transaksi sudah selesai");
+    }
+    if (current.status === TRANSACTION_STATUS.PROCESSING && current.session) {
+      return { ok: true, data: { sessionId: current.session.id } };
+    }
+    if (current.status === TRANSACTION_STATUS.PENDING) {
+      return conflict(TRANSACTION_STATUS.PENDING, "Pembayaran belum dikonfirmasi");
+    }
+    if (
+      current.status !== TRANSACTION_STATUS.PAID &&
+      current.status !== TRANSACTION_STATUS.PROCESSING
+    ) {
+      return conflict(current.status, "Transaksi belum dapat diproses");
+    }
+
+    if (current.status === TRANSACTION_STATUS.PAID) {
+      const updated = await tx.transaction.updateMany({
+        where: { id, status: TRANSACTION_STATUS.PAID },
+        data: { status: TRANSACTION_STATUS.PROCESSING, processingAt: now },
+      });
+      if (updated.count === 0) {
+        current = await tx.transaction.findUnique({
+          where: { id },
+          include: { session: true },
+        });
+        if (!current) return { ok: false, httpStatus: 404, error: "Transaksi tidak ditemukan" };
+        if (current.status === TRANSACTION_STATUS.PROCESSING && current.session) {
+          return { ok: true, data: { sessionId: current.session.id } };
+        }
+        if (current.status !== TRANSACTION_STATUS.PROCESSING) {
+          return conflict(current.status, "Transaksi belum dapat diproses");
+        }
+      }
+    }
+
+    const session = await tx.photoSession.upsert({
+      where: { transactionId: id },
+      update: {},
+      create: { transactionId: id },
+    });
+    shouldPublish = true;
+    return { ok: true, data: { sessionId: session.id } };
   });
-  if (!current) return { ok: false, httpStatus: 404, error: "Transaksi tidak ditemukan" };
 
-  if (current.status === TRANSACTION_STATUS.CANCELLED) {
-    return conflict(TRANSACTION_STATUS.CANCELLED, "Transaksi sudah dibatalkan");
+  if (!result.ok) return result;
+  if (shouldPublish) {
+    publish("transaction", { action: "processing", id });
+    publish("session", { action: "started", sessionId: result.data.sessionId });
   }
-  if (current.status === TRANSACTION_STATUS.COMPLETED) {
-    return conflict(TRANSACTION_STATUS.COMPLETED, "Transaksi sudah selesai");
-  }
-  if (current.status === TRANSACTION_STATUS.PROCESSING && current.session) {
-    return { ok: true, data: { sessionId: current.session.id } };
-  }
-  if (current.status === TRANSACTION_STATUS.PENDING) {
-    return conflict(TRANSACTION_STATUS.PENDING, "Pembayaran belum dikonfirmasi");
-  }
-
-  await prisma.transaction.updateMany({
-    where: { id, status: TRANSACTION_STATUS.PAID },
-    data: { status: TRANSACTION_STATUS.PROCESSING, processingAt: now },
-  });
-
-  const session = await prisma.photoSession.upsert({
-    where: { transactionId: id },
-    update: {},
-    create: { transactionId: id },
-  });
-
-  publish("transaction", { action: "processing", id });
-  publish("session", { action: "started", sessionId: session.id });
-  return { ok: true, data: { sessionId: session.id } };
+  return result;
 }
 
 /* ------------------------------------------------------------------ T4 */

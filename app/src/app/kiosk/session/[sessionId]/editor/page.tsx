@@ -37,10 +37,10 @@ export default function EditorPage() {
   const [filter, setFilter] = useState<ColorFilter>("ORIGINAL");
   const [selectedShot, setSelectedShot] = useState<number | null>(null);
   const [imagesReady, setImagesReady] = useState(false);
+  const [initializedSessionId, setInitializedSessionId] = useState<string | null>(null);
 
   const imagesRef = useRef<Record<number, DrawableImage>>({});
   const overlayRef = useRef<DrawableImage | null>(null);
-  const initializedRef = useRef(false);
 
   const donePath = `/kiosk/session/${sessionId}/done`;
 
@@ -54,6 +54,18 @@ export default function EditorPage() {
   const targetShotCount = SHOT_COUNT;
   const photos = session?.photos ?? [];
   const photoSignature = photos.map((p) => `${p.url}|${p.capturedAt}`).join("|");
+
+  if (session && frame && initializedSessionId !== session.id) {
+    const restored: AssignmentMap = {};
+    for (const assignment of session.slotAssignments ?? []) {
+      restored[assignment.slotIndex] = assignment.shotIndex;
+    }
+    setAssignments(
+      session.slotAssignments?.length ? restored : defaultAssignments(frame.slotCount)
+    );
+    setFilter((session.filterChosen as ColorFilter) ?? "ORIGINAL");
+    setInitializedSessionId(session.id);
+  }
 
   /* Guard layar: arahkan ke layar yang benar sesuai data (§7.9). */
   useEffect(() => {
@@ -70,20 +82,6 @@ export default function EditorPage() {
       router.replace(`/kiosk/session/${sessionId}/capture`);
     }
   }, [data, session, router, sessionId, donePath, targetShotCount]);
-
-  /* Pulihkan penempatan + filter tersimpan, atau pakai default slot i ← foto i+1 (§7.7). */
-  useEffect(() => {
-    if (!session || initializedRef.current) return;
-    initializedRef.current = true;
-    setFilter((session.filterChosen as ColorFilter) ?? "ORIGINAL");
-    if (session.slotAssignments?.length) {
-      const map: AssignmentMap = {};
-      for (const a of session.slotAssignments) map[a.slotIndex] = a.shotIndex;
-      setAssignments(map);
-    } else if (frame) {
-      setAssignments(defaultAssignments(frame.slotCount));
-    }
-  }, [session, frame]);
 
   /* Muat foto + overlay ke memori untuk pratinjau & render akhir. */
   useEffect(() => {
@@ -120,7 +118,7 @@ export default function EditorPage() {
 
   /* Autosave penempatan + filter (§7.7). */
   useEffect(() => {
-    if (!initializedRef.current || !sessionId) return;
+    if (initializedSessionId !== session?.id || !sessionId) return;
     const timer = setTimeout(() => {
       kioskJson(`/api/kiosk/sessions/${sessionId}/layout`, {
         method: "PUT",
@@ -128,7 +126,7 @@ export default function EditorPage() {
       });
     }, 700);
     return () => clearTimeout(timer);
-  }, [assignments, filter, sessionId]);
+  }, [assignments, filter, initializedSessionId, session?.id, sessionId]);
 
   const photoByShot = useMemo(() => {
     const map: Record<number, string> = {};

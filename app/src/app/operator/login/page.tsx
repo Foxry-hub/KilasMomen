@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { copy } from "@/lib/copy.id";
 import { Button } from "@/components/ui/Button";
 
 export default function OperatorLoginPage() {
+  const router = useRouter();
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -23,7 +25,7 @@ export default function OperatorLoginPage() {
       setError(copy.operator.login.wrong);
       return;
     }
-    window.location.href = "/operator";
+    router.replace("/operator");
   };
 
   return (

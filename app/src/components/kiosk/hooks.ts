@@ -41,7 +41,10 @@ export function useHeartbeat(
   extra?: { devices?: KioskDevice[]; cameraStatus?: string }
 ): void {
   const extraRef = useRef(extra);
-  extraRef.current = extra;
+
+  useEffect(() => {
+    extraRef.current = extra;
+  }, [extra]);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,13 +95,19 @@ export function useStatusPoll(
   const cancelledRef = useRef(false);
   const failsRef = useRef(0);
   const onCancelledRef = useRef(onCancelled);
-  onCancelledRef.current = onCancelled;
+  const requestGenerationRef = useRef(0);
+
+  useEffect(() => {
+    onCancelledRef.current = onCancelled;
+  }, [onCancelled]);
 
   const tick = useCallback(async () => {
     if (!transactionId) return;
+    const generation = requestGenerationRef.current;
     const res = await kioskJson<KioskStatusView>(
       `/api/kiosk/transactions/${transactionId}/status`
     );
+    if (generation !== requestGenerationRef.current) return;
     if (!res.ok || !res.data) {
       failsRef.current += 1;
       if (failsRef.current >= 3) setConnection("offline");
@@ -115,11 +124,22 @@ export function useStatusPoll(
 
   useEffect(() => {
     if (!transactionId || !enabled) return;
+    const generation = ++requestGenerationRef.current;
     cancelledRef.current = false;
     failsRef.current = 0;
-    tick();
-    const timer = setInterval(tick, intervalMs);
-    return () => clearInterval(timer);
+    let active = true;
+    let timer: number;
+    const poll = async () => {
+      if (!active) return;
+      await tick();
+      if (active) timer = window.setTimeout(poll, intervalMs);
+    };
+    timer = window.setTimeout(poll, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      if (requestGenerationRef.current === generation) requestGenerationRef.current += 1;
+    };
   }, [transactionId, enabled, intervalMs, tick]);
 
   return { data, connection, refresh: tick };
@@ -140,11 +160,17 @@ export function useKioskSession(
   const cancelledRef = useRef(false);
   const failsRef = useRef(0);
   const onCancelledRef = useRef(onCancelled);
-  onCancelledRef.current = onCancelled;
+  const requestGenerationRef = useRef(0);
+
+  useEffect(() => {
+    onCancelledRef.current = onCancelled;
+  }, [onCancelled]);
 
   const tick = useCallback(async () => {
     if (!sessionId) return;
+    const generation = requestGenerationRef.current;
     const res = await kioskJson<KioskStatusView>(`/api/kiosk/sessions/${sessionId}`);
+    if (generation !== requestGenerationRef.current) return;
     if (!res.ok || !res.data) {
       failsRef.current += 1;
       if (failsRef.current >= 3) setConnection("offline");
@@ -161,11 +187,22 @@ export function useKioskSession(
 
   useEffect(() => {
     if (!sessionId || !enabled) return;
+    const generation = ++requestGenerationRef.current;
     cancelledRef.current = false;
     failsRef.current = 0;
-    tick();
-    const timer = setInterval(tick, intervalMs);
-    return () => clearInterval(timer);
+    let active = true;
+    let timer: number;
+    const poll = async () => {
+      if (!active) return;
+      await tick();
+      if (active) timer = window.setTimeout(poll, intervalMs);
+    };
+    timer = window.setTimeout(poll, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      if (requestGenerationRef.current === generation) requestGenerationRef.current += 1;
+    };
   }, [sessionId, enabled, intervalMs, tick]);
 
   return { data, connection, refresh: tick };
@@ -179,7 +216,6 @@ export function useDeadline(expiresAt: string | null, serverTime: string | null)
   useEffect(() => {
     if (!expiresAt || !serverTime) {
       deadlineRef.current = null;
-      setRemaining(0);
       return;
     }
     const offset = new Date(expiresAt).getTime() - new Date(serverTime).getTime();
@@ -189,10 +225,10 @@ export function useDeadline(expiresAt: string | null, serverTime: string | null)
   useEffect(() => {
     const timer = setInterval(() => {
       const deadline = deadlineRef.current;
-      setRemaining(deadline ? Math.max(0, deadline - Date.now()) : 0);
+      if (deadline !== null) setRemaining(Math.max(0, deadline - Date.now()));
     }, 500);
     return () => clearInterval(timer);
   }, []);
 
-  return remaining;
+  return expiresAt && serverTime ? remaining : 0;
 }

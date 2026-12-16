@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { badRequest, fromService, requireOperator } from "@/lib/operator-api";
 import { confirmPayment } from "@/lib/transaction-service";
 import { paymentMethodSchema } from "@/lib/constants";

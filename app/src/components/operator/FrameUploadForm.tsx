@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { copy } from "@/lib/copy.id";
 import { Button } from "@/components/ui/Button";
 import type { FrameRow, Slot } from "@/lib/operator-types";
@@ -40,6 +40,7 @@ export function FrameUploadForm({
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const imageUrlRef = useRef<string | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [name, setName] = useState("");
@@ -50,14 +51,10 @@ export function FrameUploadForm({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!file) {
-      setImageUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setImageUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    return () => {
+      if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current);
+    };
+  }, []);
 
   const analyzeFile = async (target: File, targetSlotCount: number) => {
     const form = new FormData();
@@ -83,6 +80,10 @@ export function FrameUploadForm({
   const pickFile = async (next: File) => {
     setError(null);
     setAnalysis(null);
+    if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current);
+    const url = URL.createObjectURL(next);
+    imageUrlRef.current = url;
+    setImageUrl(url);
     setFile(next);
     const success = await analyzeFile(next, slotCount);
     if (success && !name) setName(next.name.replace(/\.png$/i, "").slice(0, 40));
@@ -147,7 +148,7 @@ export function FrameUploadForm({
             <span className="text-ink/60">{copy.operator.frames.uploadHint}</span>
           </label>
 
-          {imageUrl && analysis && (
+          {file && imageUrl && analysis && (
             <>
               <FramePreview
                 imageUrl={imageUrl}

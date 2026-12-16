@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { QueuePayload } from "@/lib/operator-types";
+import { notifyOperatorUnauthorized } from "./utils";
 
 export type ConnectionState = "connecting" | "live" | "polling";
 
@@ -24,7 +25,7 @@ export function useOperatorStream() {
     try {
       const res = await fetch("/api/operator/transactions", { cache: "no-store" });
       if (res.status === 401) {
-        window.location.href = "/operator/login";
+        notifyOperatorUnauthorized();
         return;
       }
       if (!res.ok) throw new Error("Gagal memuat antrean");
@@ -36,8 +37,28 @@ export function useOperatorStream() {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    fetch("/api/operator/transactions", { cache: "no-store" })
+      .then(async (res) => {
+        if (res.status === 401) {
+          if (active) notifyOperatorUnauthorized();
+          return null;
+        }
+        if (!res.ok) throw new Error("Gagal memuat antrean");
+        return (await res.json()) as QueuePayload;
+      })
+      .then((data) => {
+        if (!active || !data) return;
+        setQueue(data);
+        setError(null);
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Gagal memuat antrean");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let source: EventSource | null = null;

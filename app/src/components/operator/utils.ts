@@ -37,6 +37,12 @@ export interface ApiResult<T> {
   data: T;
 }
 
+export const OPERATOR_UNAUTHORIZED_EVENT = "operator:unauthorized";
+
+export function notifyOperatorUnauthorized(): void {
+  window.dispatchEvent(new Event(OPERATOR_UNAUTHORIZED_EVENT));
+}
+
 /** Panggilan JSON ke API operator; mengembalikan `{ ok, status, data }`. */
 export async function apiJson<T = Record<string, unknown>>(
   url: string,
@@ -58,6 +64,6 @@ export async function apiJson<T = Record<string, unknown>>(
   } catch {
     /* respons tanpa badan JSON */
   }
-  if (res.status === 401) window.location.href = "/operator/login";
+  if (res.status === 401) notifyOperatorUnauthorized();
   return { ok: res.ok, status: res.status, data };
 }

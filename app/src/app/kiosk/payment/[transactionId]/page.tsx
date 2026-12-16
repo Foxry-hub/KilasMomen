@@ -10,7 +10,6 @@ import {
   IdleWarning,
   SessionEndedOverlay,
 } from "@/components/kiosk/ScreenOverlays";
-import type { KioskStatusView } from "@/components/kiosk/types";
 
 function rupiah(n: number): string {
   return `Rp ${n.toLocaleString("id-ID")}`;
