@@ -33,8 +33,17 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
-prisma/dev.db
-prisma/dev.db-journal
+
+# database SQLite lokal
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
+
+# folder foto sesi, hasil render, & frame lokal
+storage/*
+!storage/.gitkeep
+public/uploads/*
 
 # vercel
 .vercel

@@ -5,7 +5,11 @@ import { copy } from "@/lib/copy.id";
 import { SHOT_COUNT } from "@/lib/constants";
 import { Button } from "@/components/ui/Button";
 import type { QueueItem, QueuePayload } from "@/lib/operator-types";
-import { buildPrintHtml, defaultPrintSheets } from "@/features/print/printProfile";
+import {
+  buildPrintHtml,
+  defaultPrintSheets,
+  printPageRule,
+} from "@/features/print/printProfile";
 import { QrModal } from "./QrModal";
 import { apiJson, dayStamp, mmss, rupiah } from "./utils";
 
@@ -151,8 +155,9 @@ export function QueueBoard({ queue, reload, connection }: Props) {
         flash("Frame sesi tidak ditemukan");
         return;
       }
+      const frameType = item.frameType;
       const src = `${window.location.origin}/api/operator/sessions/${item.sessionId}/final`;
-      const html = buildPrintHtml(src, item.frameType, sheets);
+      const html = buildPrintHtml(src, frameType, sheets);
       const iframe = document.createElement("iframe");
       iframe.style.position = "fixed";
       iframe.style.right = "0";
@@ -169,6 +174,7 @@ export function QueueBoard({ queue, reload, connection }: Props) {
         return;
       }
 
+      const parentPageRule: { current: HTMLStyleElement | null } = { current: null };
       try {
         await new Promise<void>((resolve, reject) => {
           iframe.onload = () => {
@@ -180,11 +186,24 @@ export function QueueBoard({ queue, reload, connection }: Props) {
             void waitForPrintImages(loadedWindow.document)
               .then(async () => {
                 await new Promise((resolve) => window.setTimeout(resolve, 100));
-                const remove = () => iframe.remove();
-                loadedWindow.addEventListener("afterprint", remove, { once: true });
+                const pageRule =
+                  document.querySelector<HTMLStyleElement>("#happyclick-print-page-rule") ??
+                  document.createElement("style");
+                parentPageRule.current = pageRule;
+                pageRule.id = "happyclick-print-page-rule";
+                pageRule.textContent = printPageRule(frameType);
+                document.head.appendChild(pageRule);
+                loadedWindow.addEventListener(
+                  "afterprint",
+                  () => {
+                    pageRule.remove();
+                    iframe.remove();
+                  },
+                  { once: true }
+                );
                 loadedWindow.focus();
                 loadedWindow.print();
-                window.setTimeout(remove, 60_000);
+                window.setTimeout(() => iframe.remove(), 60_000);
                 resolve();
               })
               .catch(reject);
@@ -195,6 +214,7 @@ export function QueueBoard({ queue, reload, connection }: Props) {
           doc.close();
         });
       } catch (error) {
+        parentPageRule.current?.remove();
         iframe.remove();
         flash(error instanceof Error ? error.message : "Gagal memuat gambar hasil cetak");
         return;

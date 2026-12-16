@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildPrintHtml, defaultPrintSheets } from "../src/features/print/printProfile.ts";
+import {
+  buildPrintHtml,
+  defaultPrintSheets,
+  printPageRule,
+} from "../src/features/print/printProfile.ts";
 import { suggestFramePrintProfile } from "../src/features/frames/frame.config.ts";
 import { resolveQueuePackageName } from "../src/lib/operator-package.ts";
 
@@ -25,6 +29,11 @@ test("creates one 4R print page per selected sheet with two strips", () => {
   assert.match(html, /\.print-page \{\s*display: flex;/);
   assert.match(html, /object-fit: contain;/);
   assert.match(html, /\.print-page:last-child/);
+});
+
+test("builds exact dynamic page rules for local print dialogs", () => {
+  assert.equal(printPageRule("STRIP"), "@page { size: 4in 6in; margin: 0 !important; }");
+  assert.equal(printPageRule("KORAN"), "@page { size: A4 portrait; margin: 0 !important; }");
 });
 
 test("creates one A4 page per selected Koran sheet", () => {

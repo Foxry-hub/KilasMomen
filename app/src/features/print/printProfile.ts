@@ -18,6 +18,11 @@ export function defaultPrintSheets(
   return 1;
 }
 
+export function printPageRule(frameType: "STRIP" | "KORAN"): string {
+  const pageSize = frameType === "STRIP" ? "4in 6in" : "A4 portrait";
+  return `@page { size: ${pageSize}; margin: 0 !important; }`;
+}
+
 export function buildPrintHtml(
   src: string,
   frameType: "STRIP" | "KORAN",
@@ -30,7 +35,7 @@ export function buildPrintHtml(
       ? `<section class="print-page strip-sheet"><div class="strip-slot">${image}</div><div class="strip-slot">${image}</div><span class="cut-line"></span></section>`
       : `<section class="print-page koran-sheet">${image}</section>`;
   const body = Array.from({ length: pages }, () => section).join("");
-  const pageSize = frameType === "STRIP" ? "4in 6in" : "A4 portrait";
+  const pageRule = printPageRule(frameType);
   const pageWidth = frameType === "STRIP" ? "4in" : "210mm";
   const pageHeight = frameType === "STRIP" ? "6in" : "297mm";
 
@@ -40,7 +45,7 @@ export function buildPrintHtml(
 <meta charset="utf-8" />
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  @page { size: ${pageSize}; margin: 0 !important; }
+  ${pageRule}
   @media print {
     * {
       box-sizing: border-box;
