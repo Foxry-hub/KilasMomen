@@ -8,7 +8,7 @@ function Pill({ ok, label }: { ok: boolean; label: string }) {
   return (
     <span
       className={[
-        "inline-flex items-center gap-2 border-2 border-ink px-2 py-0.5 text-xs font-display uppercase",
+        "inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-sans text-[11px] font-semibold uppercase tracking-wide sm:text-xs",
         ok ? "bg-brand-green" : "bg-brand-red text-white",
       ].join(" ")}
     >
@@ -25,12 +25,12 @@ export function StatusHeader({ status }: { status: OperatorStatus | null }) {
   const eventOpen = status?.event.status === "OPEN";
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       <Pill ok={kioskOnline} label={`KIOS: ${kioskOnline ? "AKTIF" : "OFFLINE"}`} />
       <Pill ok={tunnelOnline} label={`TUNNEL: ${tunnelOnline ? "AKTIF" : "OFFLINE"}`} />
       <span
         className={[
-          "inline-flex items-center gap-2 border-2 border-ink px-2 py-0.5 text-xs font-display uppercase",
+          "inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-sans text-[11px] font-semibold uppercase tracking-wide sm:text-xs",
           eventOpen ? "bg-brand-cyan" : "bg-white",
         ].join(" ")}
       >

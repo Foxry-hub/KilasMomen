@@ -38,7 +38,7 @@ export default function OperatorLoginPage() {
         </p>
 
         <label className="flex flex-col gap-1 text-xs">
-          <span className="font-display uppercase">{copy.operator.login.pin}</span>
+          <span className="font-sans text-xs font-semibold uppercase tracking-wide">{copy.operator.login.pin}</span>
           <input
             type="password"
             inputMode="numeric"

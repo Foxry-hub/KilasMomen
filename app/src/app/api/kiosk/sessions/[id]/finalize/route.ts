@@ -8,7 +8,7 @@ import {
   requireKiosk,
   unprocessable,
 } from "@/lib/kiosk-api";
-import { COLOR_FILTERS, TRANSACTION_STATUS, type ColorFilter } from "@/lib/constants";
+import { COLOR_FILTERS, SHOT_COUNT, TRANSACTION_STATUS, type ColorFilter } from "@/lib/constants";
 import { publish } from "@/lib/events";
 import { prisma } from "@/lib/prisma";
 import {
@@ -39,13 +39,16 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
 
   const session = await prisma.photoSession.findUnique({
     where: { id },
-    include: { transaction: true, frame: true },
+    include: { transaction: true, frame: true, photos: { select: { shotIndex: true } } },
   });
   if (!session) return notFound("Sesi tidak ditemukan");
   if (session.transaction.status !== TRANSACTION_STATUS.PROCESSING) {
     return conflict(session.transaction.status, "Sesi sudah tidak aktif");
   }
   if (!session.frame) return badRequest("Frame belum dipilih");
+  if (session.photos.length < SHOT_COUNT) {
+    return badRequest("Semua 6 foto harus tersimpan sebelum finalisasi");
+  }
 
   const rawFilter = form.get("filterChosen");
   const filter =

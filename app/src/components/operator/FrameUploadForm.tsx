@@ -125,8 +125,8 @@ export function FrameUploadForm({
   return (
     <div className="border-4 border-ink bg-paper p-3 shadow-brut">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-display text-lg uppercase">{copy.operator.frames.upload}</h3>
-        <button onClick={onCancel} className="font-display text-xs uppercase underline">
+        <h3 className="font-sans text-lg font-semibold uppercase tracking-wide">{copy.operator.frames.upload}</h3>
+        <button onClick={onCancel} className="min-h-11 font-sans text-xs font-bold uppercase tracking-wide underline">
           {copy.common.cancel}
         </button>
       </div>
@@ -134,7 +134,7 @@ export function FrameUploadForm({
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-display uppercase">Berkas PNG</span>
+            <span className="font-sans font-semibold uppercase tracking-wide">Berkas PNG</span>
             <input
               type="file"
               accept="image/png"
@@ -174,22 +174,22 @@ export function FrameUploadForm({
           {analysis && (
             <>
               <dl className="grid grid-cols-2 gap-1 border-2 border-ink bg-white p-2">
-                <dt className="font-display uppercase">Dimensi</dt>
+                <dt className="font-sans font-semibold uppercase tracking-wide">Dimensi</dt>
                 <dd className="font-mono">
                   {analysis.width}×{analysis.height} px
                 </dd>
-                <dt className="font-display uppercase">Orientasi</dt>
+                <dt className="font-sans font-semibold uppercase tracking-wide">Orientasi</dt>
                 <dd>{analysis.orientation}</dd>
-                <dt className="font-display uppercase">Megapiksel</dt>
+                <dt className="font-sans font-semibold uppercase tracking-wide">Megapiksel</dt>
                 <dd className="font-mono">{analysis.megapixels.toFixed(1)} MP</dd>
-                <dt className="font-display uppercase">Slot terdeteksi</dt>
+                <dt className="font-sans font-semibold uppercase tracking-wide">Slot terdeteksi</dt>
                 <dd className="font-mono">{analysis.slots.length}</dd>
-                <dt className="font-display uppercase">Profil cetak</dt>
+                <dt className="font-sans font-semibold uppercase tracking-wide">Profil cetak</dt>
                 <dd className="font-mono">
                   {printSuggestion?.paper} · {printSuggestion?.widthIn}×
                   {printSuggestion?.heightIn} in
                 </dd>
-                <dt className="font-display uppercase">DPI efektif</dt>
+                <dt className="font-sans font-semibold uppercase tracking-wide">DPI efektif</dt>
                 <dd className="font-mono">{printSuggestion?.effectiveDpi}</dd>
               </dl>
 
@@ -199,7 +199,7 @@ export function FrameUploadForm({
                 </p>
               )}
               {analysis.warnings.map((w, i) => (
-                <p key={i} className="border-2 border-ink bg-brand-red px-2 py-1 text-white">
+                <p key={i} className="border-2 border-ink bg-brand-red px-2 py-1 font-sans text-xs font-semibold tracking-wide text-white">
                   {w}
                 </p>
               ))}
@@ -207,7 +207,7 @@ export function FrameUploadForm({
           )}
 
           <label className="flex flex-col gap-1">
-            <span className="font-display uppercase">Nama</span>
+            <span className="font-sans font-semibold uppercase tracking-wide">Nama</span>
             <input
               className="border-2 border-ink bg-white px-2 py-1.5"
               value={name}
@@ -217,7 +217,7 @@ export function FrameUploadForm({
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-display uppercase">Tipe Frame</span>
+            <span className="font-sans font-semibold uppercase tracking-wide">Tipe Frame</span>
             <select
               className="border-2 border-ink bg-white px-2 py-1.5"
               value={frameType}
@@ -228,7 +228,7 @@ export function FrameUploadForm({
             </select>
           </label>
           <label className="flex flex-col gap-1">
-            <span className="font-display uppercase">Jumlah Slot</span>
+            <span className="font-sans font-semibold uppercase tracking-wide">Jumlah Slot</span>
             <select
               className="border-2 border-ink bg-white px-2 py-1.5"
               value={slotCount}
@@ -250,7 +250,7 @@ export function FrameUploadForm({
               checked={isRecommended}
               onChange={(e) => setIsRecommended(e.target.checked)}
             />
-            <span className="font-display uppercase">{copy.operator.frames.recommend}</span>
+            <span className="font-sans font-semibold uppercase tracking-wide">{copy.operator.frames.recommend}</span>
           </label>
 
           {error && <p className="text-brand-red">{error}</p>}

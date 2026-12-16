@@ -106,9 +106,9 @@ export default function PaymentPage() {
       className="flex flex-1 flex-col overflow-hidden"
       onPointerDown={() => setTouchAt(Date.now())}
     >
-      <header className="flex shrink-0 items-center justify-between border-b-4 border-ink bg-white p-4 lg:p-5">
+      <header className="flex shrink-0 items-center justify-between border-b-4 border-ink bg-white p-2 sm:p-3 lg:p-4">
         <div className="flex items-center gap-4">
-          <span className="border-4 border-ink bg-brand-cyan px-3 py-1 font-display text-lg uppercase shadow-brut-sm">
+          <span className="border-4 border-ink bg-brand-cyan px-2 py-1 font-display text-sm uppercase shadow-brut-sm sm:px-3 sm:text-lg">
             {copy.brand.name}
           </span>
           <h1 className="font-display text-2xl uppercase tracking-tight lg:text-3xl">
@@ -120,9 +120,9 @@ export default function PaymentPage() {
         )}
       </header>
 
-      <main className="scrollbar-hidden min-h-0 flex-1 overflow-y-auto p-4 lg:p-8">
+      <main className="min-h-0 flex-1 overflow-hidden p-2 sm:p-3 lg:p-5">
         {stage === "SIZE" ? (
-          <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="mx-auto grid h-full w-full max-w-5xl grid-cols-1 gap-3 md:grid-cols-2">
             {([
               ["STRIP", "STRIP (2x6)", "Strip memanjang klasik (2 strip per lembar 4R)."],
               ["KORAN", "KORAN (A4 FULL)", "Cetak satu halaman penuh bergaya koran/poster."],
@@ -134,20 +134,20 @@ export default function PaymentPage() {
                   setSelectedFrameType(type);
                   setSelectedPackageId(null);
                 }}
-                className="flex min-h-64 flex-col items-center justify-center gap-4 border-4 border-ink bg-white p-8 text-center shadow-brut-lg active:translate-x-1 active:translate-y-1 active:shadow-none"
+                className="flex min-h-0 flex-col items-center justify-center gap-2 border-4 border-ink bg-white p-3 text-center shadow-brut-lg active:translate-x-1 active:translate-y-1 active:shadow-none sm:gap-4 sm:p-5"
               >
-                <span className="font-display text-4xl uppercase">{title}</span>
+                <span className="font-display text-2xl uppercase sm:text-4xl">{title}</span>
                 <span className="text-sm">{description}</span>
               </button>
             ))}
           </div>
         ) : stage === "PACKAGE" ? (
-          <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-            <p className="font-sans text-base text-ink/70 lg:text-lg">
+          <div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-2 sm:gap-4">
+            <p className="font-sans text-sm text-ink/70 lg:text-lg">
               Pilih paket {selectedFrameType}.
             </p>
 
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 md:grid-cols-3 sm:gap-3">
               {packages.map((pkg) => {
                 const isActive = selectedPackageId === pkg.id;
                 return (
@@ -156,14 +156,14 @@ export default function PaymentPage() {
                     type="button"
                     onClick={() => setSelectedPackageId(pkg.id)}
                     className={[
-                      "flex flex-col items-center gap-3 border-4 border-ink p-6 shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none",
+                      "flex min-h-0 flex-col items-center justify-center gap-2 border-4 border-ink p-3 shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none sm:gap-3 sm:p-4",
                       isActive ? "bg-brand-yellow" : "bg-white",
                     ].join(" ")}
                   >
-                    <span className="font-display text-4xl uppercase leading-none">
+                    <span className="font-display text-2xl uppercase leading-none sm:text-4xl">
                       {pkg.name}
                     </span>
-                    <span className="font-mono text-2xl font-bold">{rupiah(pkg.priceOTS)}</span>
+                    <span className="font-mono text-xl font-bold sm:text-2xl">{rupiah(pkg.priceOTS)}</span>
                     <span className="text-xs uppercase tracking-wide text-ink/60">
                       {pkg.printQuota}
                     </span>
@@ -183,14 +183,14 @@ export default function PaymentPage() {
             </div>
           </div>
         ) : (
-          <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 text-center">
-            <div className="w-full border-4 border-ink bg-white p-6 shadow-brut-lg">
-              <div className="flex items-center justify-between border-b-4 border-ink pb-3">
-                <span className="font-display text-xl uppercase">
+          <div className="mx-auto flex h-full w-full max-w-3xl flex-col items-center justify-center gap-2 text-center sm:gap-3">
+            <div className="w-full border-4 border-ink bg-white p-3 shadow-brut-lg sm:p-4">
+              <div className="flex items-center justify-between border-b-4 border-ink pb-2">
+                <span className="font-display text-base uppercase sm:text-xl">
                   {selectedPackage?.name ??
                     (data?.frameType === "KORAN" ? "KORAN (A4 FULL)" : "STRIP (2x6)")}
                 </span>
-                <span className="font-mono text-2xl font-bold">
+                <span className="font-mono text-lg font-bold sm:text-2xl">
                   {rupiah(data?.totalAmount ?? 0)}
                 </span>
                 {selectedPackage?.printQuota && (
@@ -198,7 +198,7 @@ export default function PaymentPage() {
                 )}
               </div>
 
-              <div className="mt-5 flex flex-col items-center gap-4">
+              <div className="mt-2 flex flex-col items-center gap-2 sm:mt-3 sm:gap-3">
                 {config?.qrisImageUrl ? (
                   <>
                     <p className="font-sans text-base font-semibold">
@@ -209,7 +209,7 @@ export default function PaymentPage() {
                     <img
                       src={config.qrisImageUrl}
                       alt="QRIS"
-                      className="size-64 border-4 border-ink bg-white object-contain shadow-brut"
+                      className="size-40 border-4 border-ink bg-white object-contain shadow-brut sm:size-48"
                     />
                   </>
                 ) : (
@@ -220,17 +220,17 @@ export default function PaymentPage() {
               </div>
             </div>
 
-            <div className="w-full border-4 border-ink bg-brand-pink p-5 shadow-brut-lg">
-              <p className="font-display text-2xl uppercase lg:text-3xl">
+            <div className="w-full border-4 border-ink bg-brand-pink p-3 shadow-brut-lg sm:p-4">
+              <p className="font-display text-lg uppercase sm:text-2xl">
                 {copy.kiosk.payment.instruction}
               </p>
             </div>
 
-            <div className="flex w-full items-center justify-between gap-4">
-              <span className="font-display text-xl uppercase">
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="font-display text-base uppercase sm:text-xl">
                 {copy.kiosk.payment.waiting}
               </span>
-              <span className="border-4 border-ink bg-white px-4 py-2 font-mono text-2xl font-bold shadow-brut-sm">
+              <span className="border-4 border-ink bg-white px-3 py-1 font-mono text-xl font-bold shadow-brut-sm sm:text-2xl">
                 {mmss(remainingMs)}
               </span>
             </div>
@@ -238,9 +238,9 @@ export default function PaymentPage() {
         )}
       </main>
 
-      <footer className="shrink-0 border-t-4 border-ink bg-white p-4 lg:p-5">
+      <footer className="shrink-0 border-t-4 border-ink bg-white p-2 sm:p-3">
         {stage !== "WAITING" ? (
-          <div className="mx-auto flex w-full max-w-5xl items-center gap-4">
+          <div className="mx-auto flex w-full max-w-5xl items-center gap-2 sm:gap-4">
             <span className="hidden font-mono text-lg font-bold lg:block">
               {copy.kiosk.payment.remaining} {mmss(idleLeft * 1000)}
             </span>
@@ -251,7 +251,7 @@ export default function PaymentPage() {
                   setSelectedFrameType(null);
                   setSelectedPackageId(null);
                 }}
-                className="border-4 border-ink bg-white px-5 py-5 font-display uppercase shadow-brut"
+                className="min-h-11 border-4 border-ink bg-white px-3 py-3 font-display uppercase shadow-brut sm:px-5"
               >
                 Kembali
               </button>
@@ -260,7 +260,7 @@ export default function PaymentPage() {
               type="button"
               disabled={stage !== "PACKAGE" || !selectedPackageId || submitting}
               onClick={waitForPayment}
-              className="w-full border-4 border-ink bg-brand-green py-5 font-display text-2xl uppercase shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:disabled-stripes disabled:cursor-not-allowed lg:text-3xl"
+              className="min-h-11 w-full border-4 border-ink bg-brand-green py-3 font-display text-xl uppercase shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:disabled-stripes disabled:cursor-not-allowed sm:py-4 sm:text-2xl lg:text-3xl"
             >
               {copy.kiosk.package.continue}
             </button>

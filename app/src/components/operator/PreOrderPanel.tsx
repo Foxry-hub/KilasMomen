@@ -115,19 +115,19 @@ export function PreOrderPanel() {
 
   return (
     <div className="scrollbar-brut flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3">
-      <h1 className="font-display text-xl uppercase">Manajemen PO</h1>
+      <h1 className="font-sans text-xl font-semibold uppercase tracking-wide">Manajemen PO</h1>
 
-      <section className="border-4 border-ink bg-white p-3 shadow-brut">
-        <h2 className="mb-3 font-display uppercase">Buat Sesi PO dari WhatsApp</h2>
+      <section className="border-4 border-ink bg-white p-2 shadow-brut sm:p-3">
+        <h2 className="mb-3 font-sans font-semibold uppercase tracking-wide">Buat Sesi PO dari WhatsApp</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <label className="flex flex-col gap-1 text-xs">
-            <span className="font-display uppercase">Nama pemesan</span>
-            <input className="border-2 border-ink px-2 py-1.5" maxLength={60} value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+          <label className="flex min-w-0 flex-col gap-1 text-xs">
+            <span className="font-sans font-semibold uppercase tracking-wide">Nama pemesan</span>
+            <input className="min-h-11 w-full border-2 border-ink px-2 py-1.5" maxLength={60} value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
           </label>
-          <label className="flex flex-col gap-1 text-xs">
-            <span className="font-display uppercase">Paket &amp; opsi desain</span>
+          <label className="flex min-w-0 flex-col gap-1 text-xs">
+            <span className="font-sans font-semibold uppercase tracking-wide">Paket &amp; opsi desain</span>
             <select
-              className="border-2 border-ink px-2 py-1.5"
+              className="min-h-11 w-full border-2 border-ink px-2 py-1.5"
               value={selectedPackage?.id ?? ""}
               onChange={(event) => setPackageOptionId(event.target.value)}
             >
@@ -138,24 +138,24 @@ export function PreOrderPanel() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs">
-            <span className="font-display uppercase">Sudah dibayar (Rp)</span>
+          <label className="flex min-w-0 flex-col gap-1 text-xs">
+            <span className="font-sans font-semibold uppercase tracking-wide">Sudah dibayar (Rp)</span>
             <input
-              className="border-2 border-ink bg-paper px-2 py-1.5"
+              className="min-h-11 w-full border-2 border-ink bg-paper px-2 py-1.5"
               type="text"
               value={selectedPackage ? rupiah(selectedPackage.price) : ""}
               readOnly
             />
           </label>
           <div className="flex items-center">
-            <span className="border-2 border-ink bg-brand-green px-2 py-1 font-display text-xs uppercase">
+            <span className="border-2 border-ink bg-brand-green px-2 py-1 font-sans text-[11px] font-semibold uppercase tracking-wide">
               FRAME: EXCLUSIVE (OTOMATIS)
             </span>
           </div>
-          <label className="flex flex-col gap-1 text-xs">
-            <span className="font-display uppercase">PNG frame khusus</span>
+          <label className="flex min-w-0 flex-col gap-1 text-xs">
+            <span className="font-sans font-semibold uppercase tracking-wide">PNG frame khusus</span>
             <input
-              className="border-2 border-ink px-2 py-1.5"
+              className="min-h-11 w-full border-2 border-ink px-2 py-1.5"
               type="file"
               accept="image/png"
               multiple
@@ -163,8 +163,8 @@ export function PreOrderPanel() {
             />
           </label>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button size="sm" variant="success" disabled={busy || !selectedPackage} onClick={create}>
+        <div className="mt-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+          <Button size="sm" variant="success" className="w-full sm:w-auto" disabled={busy || !selectedPackage} onClick={create}>
             Simpan PO
           </Button>
           {files.length > 0 && <span className="text-xs">{files.length} frame dipilih</span>}
@@ -172,11 +172,11 @@ export function PreOrderPanel() {
         </div>
       </section>
 
-      <div className="flex items-center gap-3">
-        <h2 className="mr-auto font-display uppercase">Daftar PO</h2>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <h2 className="mr-auto font-sans font-semibold uppercase tracking-wide">Daftar PO</h2>
         <input
           aria-label="Cari nama atau kode PO"
-          className="border-2 border-ink bg-white px-2 py-1.5 text-sm"
+          className="min-h-11 w-full border-2 border-ink bg-white px-2 py-1.5 text-sm sm:w-auto"
           placeholder="Cari nama atau kode PO"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -188,11 +188,11 @@ export function PreOrderPanel() {
           <article key={item.id} className="border-4 border-ink bg-white p-3 shadow-brut">
             <header className="flex flex-wrap items-start gap-2">
               <div className="mr-auto">
-                <h3 className="font-display uppercase">{item.poCode} — {item.customerName}</h3>
+                <h3 className="font-sans font-semibold uppercase tracking-wide">{item.poCode} — {item.customerName}</h3>
                 <p className="text-xs">{item.packageLabel}</p>
                 <p className="font-mono text-xs">{item.packageType} · FRAME: {item.frameType} · {rupiah(item.price)}</p>
               </div>
-              <span className={`border-2 border-ink px-2 py-1 font-display text-xs ${item.status === "ACTIVE" ? "bg-brand-green" : item.status === "COMPLETED" ? "bg-paper" : "bg-brand-yellow"}`}>
+              <span className={`border-2 border-ink px-2 py-1 font-sans text-[11px] font-semibold uppercase tracking-wide ${item.status === "ACTIVE" ? "bg-brand-green" : item.status === "COMPLETED" ? "bg-paper" : "bg-brand-yellow"}`}>
                 {item.status}
               </span>
             </header>
@@ -206,14 +206,14 @@ export function PreOrderPanel() {
               ))}
               {item.frameType === "REGULAR" && <p className="text-xs text-ink/60">Menggunakan frame umum.</p>}
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
               {item.status === "WAITING" && (
-                <Button size="xs" variant="primary" disabled={busy} onClick={() => void changeStatus(item, "activate")}>
+                <Button size="xs" variant="primary" className="w-full sm:w-auto" disabled={busy} onClick={() => void changeStatus(item, "activate")}>
                   Buka Sesi PO di Kiosk
                 </Button>
               )}
               {item.status === "ACTIVE" && (
-                <Button size="xs" variant="danger" disabled={busy} onClick={() => void changeStatus(item, "reset")}>
+                <Button size="xs" variant="danger" className="w-full sm:w-auto" disabled={busy} onClick={() => void changeStatus(item, "reset")}>
                   Batalkan / Kembalikan ke Mode OTS
                 </Button>
               )}

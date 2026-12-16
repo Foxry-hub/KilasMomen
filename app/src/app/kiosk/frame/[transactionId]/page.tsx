@@ -76,9 +76,9 @@ export default function FramePage() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <header className="shrink-0 border-b-4 border-ink bg-white p-4 lg:p-5">
+      <header className="shrink-0 border-b-4 border-ink bg-white p-2 sm:p-3 lg:p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-display text-2xl uppercase tracking-tight lg:text-3xl">
+          <h1 className="font-display text-lg uppercase tracking-tight sm:text-2xl lg:text-3xl">
             {copy.kiosk.frame.title}
           </h1>
           <span className="border-2 border-ink bg-brand-yellow px-3 py-1 font-display uppercase">
@@ -87,21 +87,21 @@ export default function FramePage() {
         </div>
       </header>
 
-      <main className="scrollbar-hidden min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
+      <main className="min-h-0 flex-1 overflow-hidden p-2 sm:p-3 lg:p-4">
         {singleExclusive ? (
-          <div className="mx-auto flex h-full max-w-3xl flex-col items-center justify-center gap-4">
+          <div className="mx-auto flex h-full max-w-3xl flex-col items-center justify-center gap-2 sm:gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={frames[0].thumbnailUrl}
               alt={frames[0].name}
-              className="max-h-full max-w-full border-4 border-ink bg-white object-contain shadow-brut-lg"
+              className="max-h-[calc(100dvh-180px)] max-w-full border-4 border-ink bg-white object-contain shadow-brut-lg"
             />
             <p className="font-display text-center uppercase">{frames[0].name}</p>
             <button
               type="button"
               disabled={busy || !sessionId}
               onClick={() => void chooseFrame(frames[0].id)}
-              className="border-4 border-ink bg-brand-green px-8 py-4 font-display text-xl uppercase shadow-brut"
+              className="min-h-11 border-4 border-ink bg-brand-green px-6 py-3 font-display text-lg uppercase shadow-brut sm:text-xl"
             >
               Lanjut Foto
             </button>
@@ -113,15 +113,15 @@ export default function FramePage() {
               : copy.common.none}
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid h-full grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 lg:gap-4">
             {frames.map((frame) => (
               <button
                 key={frame.id}
                 type="button"
                 disabled={busy}
                 onClick={() => chooseFrame(frame.id)}
-                className="flex flex-col border-4 border-ink bg-white p-3 shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed"
-                style={{ aspectRatio: "3 / 4" }}
+                className="flex min-h-0 flex-col border-4 border-ink bg-white p-1.5 shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed sm:p-2"
+                style={{ aspectRatio: "4 / 3" }}
               >
                 <div className="relative flex min-h-0 flex-1 items-center justify-center bg-ink/5">
                   {frame.isRecommended && (
@@ -136,8 +136,8 @@ export default function FramePage() {
                     className="max-h-full max-w-full object-contain"
                   />
                 </div>
-                <div className="mt-2 shrink-0 text-left">
-                  <p className="truncate font-display text-sm uppercase">{frame.name}</p>
+                <div className="mt-1 shrink-0 text-left sm:mt-2">
+                  <p className="truncate font-display text-xs uppercase sm:text-sm">{frame.name}</p>
                   <p className="font-mono text-[11px] uppercase text-ink/60">
                     {frame.slotCount} • {frame.formatLabel}
                   </p>

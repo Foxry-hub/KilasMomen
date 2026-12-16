@@ -15,7 +15,7 @@ export function deriveScreen(s: KioskStatusView): string {
     const sess = s.session;
     if (!sess || !sess.frameId) return `/kiosk/frame/${s.id}`;
     if (sess.hasFinal) return `/kiosk/session/${sess.id}/done`;
-    if (sess.photoCount < (sess.frame?.slotCount ?? SHOT_COUNT)) {
+    if (sess.photoCount < SHOT_COUNT) {
       return `/kiosk/session/${sess.id}/capture`;
     }
     return `/kiosk/session/${sess.id}/editor`;

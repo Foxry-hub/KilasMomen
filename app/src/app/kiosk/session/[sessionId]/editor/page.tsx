@@ -51,7 +51,7 @@ export default function EditorPage() {
 
   const session = data?.session ?? null;
   const frame = session?.frame ?? null;
-  const targetShotCount = frame?.slotCount ?? SHOT_COUNT;
+  const targetShotCount = SHOT_COUNT;
   const photos = session?.photos ?? [];
   const photoSignature = photos.map((p) => `${p.url}|${p.capturedAt}`).join("|");
 
@@ -224,26 +224,23 @@ export default function EditorPage() {
     }
   }, [frame, busy, imagesReady, assignments, filter, sessionId, router, donePath]);
 
-  const isPortrait = (frame?.canvasHeight ?? 0) >= (frame?.canvasWidth ?? 0);
-  const previewSpan = isPortrait ? "lg:col-span-5" : "lg:col-span-7";
-  const gridSpan = isPortrait ? "lg:col-span-7" : "lg:col-span-5";
   const previewWidthRatio =
     ((frame?.canvasWidth ?? 4) / (frame?.canvasHeight ?? 3)) * 100;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-4 border-ink bg-brand-yellow p-4 lg:p-5">
-        <h1 className="font-display text-2xl uppercase tracking-tight lg:text-3xl">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-4 border-ink bg-brand-yellow p-2 sm:p-3 lg:p-4">
+        <h1 className="font-display text-lg uppercase tracking-tight sm:text-2xl lg:text-3xl">
           {copy.kiosk.editor.title}
         </h1>
-        <p className="font-sans text-sm text-ink/80">{copy.kiosk.editor.chooseSlot}</p>
+        <p className="font-sans text-xs text-ink/80 sm:text-sm">{copy.kiosk.editor.chooseSlot}</p>
       </header>
 
-      <main className="scrollbar-hidden min-h-0 flex-1 overflow-y-auto p-4 lg:flex lg:overflow-hidden lg:p-0">
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-1">
+      <main className="scrollbar-hidden min-h-0 flex-1 overflow-y-auto lg:overflow-hidden">
+        <div className="mx-auto grid min-h-full w-full max-w-6xl grid-cols-1 items-stretch gap-4 px-3 py-3 lg:h-full lg:min-h-0 lg:grid-cols-12 lg:items-center lg:gap-6 lg:px-6 lg:py-4">
           {/* Pratinjau frame (kiri) */}
           <section
-            className={`${previewSpan} [container-type:size] flex h-[60svh] min-h-0 items-center justify-center overflow-hidden p-6 lg:h-auto lg:p-8`}
+            className="[container-type:size] flex min-h-[40dvh] flex-col items-center justify-center overflow-hidden border-4 border-ink bg-white p-4 shadow-[6px_6px_0px_#000] lg:col-span-5 lg:h-full lg:max-h-[calc(100dvh-160px)] lg:min-h-0"
           >
             <div
               className="relative max-h-full max-w-full outline outline-4 outline-ink bg-white shadow-brut-lg"
@@ -303,61 +300,78 @@ export default function EditorPage() {
           </section>
 
           {/* Grid 6 foto + filter (kanan) */}
-          <section className={`${gridSpan} flex flex-col gap-4`}>
-            <div className="grid grid-cols-3 gap-3">
-              {Array.from({ length: targetShotCount }, (_, i) => {
-                const n = i + 1;
-                const src = photoByShot[n];
-                const isSelected = selectedShot === n;
-                const used = Object.values(assignments).includes(n);
-                return (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => togglePhoto(n)}
-                    className={[
-                      "relative aspect-[4/3] overflow-hidden border-4 border-ink shadow-brut-sm transition-transform duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none",
-                      isSelected ? "bg-brand-yellow outline outline-4 outline-brand-pink" : "bg-white",
-                    ].join(" ")}
-                  >
-                    {src ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={src}
-                        alt={`Foto ${n}`}
-                        className="h-full w-full object-cover"
-                        style={{ filter: filterCss(filter) }}
-                      />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center font-display text-ink/30">
+          <section className="flex min-h-0 flex-col justify-center gap-4 lg:col-span-7 lg:h-full lg:overflow-hidden">
+            <div className="flex shrink-0 flex-col justify-center border-4 border-ink bg-white p-4 shadow-[6px_6px_0px_#000]">
+              <h2 className="mb-1 font-display text-sm uppercase">
+                1. PILIH {frame?.slotCount ?? "…"} FOTO TERBAIK
+              </h2>
+              <p className="mb-2 text-xs text-ink/70">
+                {selectedShot == null
+                  ? "Pilih foto, lalu sentuh slot frame yang ingin diisi."
+                  : `Foto #${selectedShot} aktif. Sentuh slot frame untuk memasangnya.`}
+              </p>
+              <div className="my-auto mx-auto grid w-full max-w-lg grid-cols-3 grid-rows-2 gap-3">
+                {Array.from({ length: targetShotCount }, (_, i) => {
+                  const n = i + 1;
+                  const src = photoByShot[n];
+                  const isSelected = selectedShot === n;
+                  const assignedSlot = Object.entries(assignments).find(
+                    ([, shotIndex]) => shotIndex === n
+                  )?.[0];
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => togglePhoto(n)}
+                      className={[
+                        "relative aspect-[4/3] w-full min-h-0 overflow-hidden border-4 border-ink shadow-brut-sm transition-transform duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none",
+                        isSelected ? "bg-brand-yellow outline outline-4 outline-brand-pink" : "bg-white",
+                      ].join(" ")}
+                    >
+                      {src ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={src}
+                          alt={`Foto ${n}`}
+                          className="h-full w-full object-cover"
+                          style={{ filter: filterCss(filter) }}
+                        />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center font-display text-ink/30">
+                          #{n}
+                        </span>
+                      )}
+                      <span className="absolute left-1 top-1 border-2 border-ink bg-white px-1.5 font-mono text-xs font-bold">
                         #{n}
                       </span>
-                    )}
-                    <span className="absolute left-1 top-1 border-2 border-ink bg-white px-1.5 font-mono text-[10px]">
-                      #{n}
-                    </span>
-                    {used && (
-                      <span className="absolute right-1 top-1 border-2 border-ink bg-brand-green px-1.5 font-mono text-[10px] uppercase">
-                        OK
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                      {assignedSlot !== undefined && (
+                        <span className="absolute right-1 top-1 border-2 border-ink bg-brand-green px-1.5 font-sans text-[11px] font-bold uppercase tracking-wide">
+                          SLOT {Number(assignedSlot) + 1}
+                        </span>
+                      )}
+                      {isSelected && (
+                        <span className="absolute bottom-1 right-1 border-2 border-ink bg-brand-yellow px-1.5 font-sans text-[11px] font-bold uppercase tracking-wide">
+                          DIPILIH
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div>
-              <p className="mb-2 font-display text-lg uppercase">
-                {copy.kiosk.editor.filterTitle}
-              </p>
-              <div className="flex flex-wrap gap-2">
+            <div className="shrink-0 border-4 border-ink bg-white p-4 shadow-[6px_6px_0px_#000]">
+              <h2 className="mb-2 font-display text-sm uppercase">
+                2. PILIH FILTER WARNA
+              </h2>
+              <div className="grid grid-cols-4 gap-2.5">
                 {COLOR_FILTERS.map((f) => (
                   <button
                     key={f}
                     type="button"
                     onClick={() => setFilter(f)}
                     className={[
-                      "border-4 border-ink px-4 py-2 font-display text-sm uppercase shadow-brut-sm transition-transform duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none",
+                      "min-h-11 w-full border-4 border-ink py-2 font-sans text-xs font-bold uppercase tracking-wide shadow-brut-sm transition-transform duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none",
                       filter === f ? "bg-brand-cyan" : "bg-white",
                     ].join(" ")}
                   >
@@ -370,20 +384,22 @@ export default function EditorPage() {
         </div>
       </main>
 
-      <footer className="shrink-0 border-t-4 border-ink bg-white p-4 lg:p-5">
+      <footer className="shrink-0 border-t-4 border-ink bg-[#FAF6E9] px-3 py-2 lg:px-6 lg:py-3">
         {notice && (
           <p className="mb-2 text-center font-display text-sm uppercase text-brand-red">
             {notice}
           </p>
         )}
-        <button
-          type="button"
-          disabled={busy || !imagesReady}
-          onClick={finish}
-          className="mx-auto block w-full max-w-3xl border-4 border-ink bg-brand-green py-5 font-display text-2xl uppercase shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:disabled-stripes disabled:cursor-not-allowed lg:text-3xl"
-        >
-          {busy ? copy.common.loading : copy.kiosk.editor.finish}
-        </button>
+        <div className="mx-auto w-full max-w-6xl">
+          <button
+            type="button"
+            disabled={busy || !imagesReady}
+            onClick={finish}
+            className="block min-h-11 w-full border-4 border-ink bg-brand-green py-2 font-display text-lg uppercase shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:disabled-stripes disabled:cursor-not-allowed sm:py-3 sm:text-2xl lg:text-3xl"
+          >
+            {busy ? copy.common.loading : copy.kiosk.editor.finish}
+          </button>
+        </div>
       </footer>
 
       <ConnectingOverlay show={connection === "offline" && !ended} />

@@ -2,7 +2,7 @@
  * Query antrean operator (§6.1) — item aktif + riwayat terbaru.
  */
 import { prisma } from "./prisma";
-import { TRANSACTION_STATUS } from "./constants";
+import { SHOT_COUNT, TRANSACTION_STATUS } from "./constants";
 import { isPublicLinkValid, type EventInfo } from "./event-window";
 import { getPackagePrices } from "./package-prices";
 import { resolveQueuePackageName } from "./operator-package";
@@ -52,7 +52,7 @@ export function deriveStage(row: Row): ProcessingStage | null {
   const session = row.session;
   if (!session) return null;
   if (!session.frameId) return "FRAME";
-  if (session.photos.length < (session.frame?.slotCount ?? 6)) return "PHOTO";
+  if (session.photos.length < SHOT_COUNT) return "PHOTO";
   if (!session.finalImagePath) return "REVIEW";
   return "READY";
 }

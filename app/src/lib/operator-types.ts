@@ -104,6 +104,7 @@ export interface RecapItem {
   id: string;
   code: string;
   orderType: string;
+  frameType: "STRIP" | "KORAN";
   packageType: string | null;
   status: string;
   totalAmount: number;

@@ -12,7 +12,7 @@ const STATUS_OPTIONS = ["", "PENDING", "PAID", "PROCESSING", "COMPLETED", "CANCE
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-2 border-ink bg-white p-3 shadow-brut-sm">
-      <p className="font-display text-[11px] uppercase text-ink/60">{label}</p>
+      <p className="font-sans text-[11px] font-semibold uppercase tracking-wide text-ink/60">{label}</p>
       <p className="font-mono text-lg">{value}</p>
     </div>
   );
@@ -62,30 +62,32 @@ export function HistoryPanel() {
 
   return (
     <div className="scrollbar-brut flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3">
-      <div className="flex flex-wrap items-end gap-2">
-        <h2 className="mr-auto font-display text-xl uppercase">{copy.operator.history.title}</h2>
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="font-display uppercase">Dari</span>
+      <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-3 xl:grid-cols-7">
+        <h2 className="col-span-2 font-sans text-xl font-semibold uppercase tracking-wide sm:col-span-3 xl:col-span-1">
+          {copy.operator.history.title}
+        </h2>
+        <label className="flex min-w-0 flex-col gap-1 text-xs">
+          <span className="font-sans font-semibold uppercase tracking-wide">Dari</span>
           <input
             type="date"
-            className="border-2 border-ink bg-white px-2 py-1"
+            className="min-h-11 w-full border-2 border-ink bg-white px-2 py-1"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="font-display uppercase">Sampai</span>
+        <label className="flex min-w-0 flex-col gap-1 text-xs">
+          <span className="font-sans font-semibold uppercase tracking-wide">Sampai</span>
           <input
             type="date"
-            className="border-2 border-ink bg-white px-2 py-1"
+            className="min-h-11 w-full border-2 border-ink bg-white px-2 py-1"
             value={to}
             onChange={(e) => setTo(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="font-display uppercase">Status</span>
+        <label className="flex min-w-0 flex-col gap-1 text-xs">
+          <span className="font-sans font-semibold uppercase tracking-wide">Status</span>
           <select
-            className="border-2 border-ink bg-white px-2 py-1"
+            className="min-h-11 w-full border-2 border-ink bg-white px-2 py-1"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
@@ -96,10 +98,10 @@ export function HistoryPanel() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="font-display uppercase">Metode</span>
+        <label className="flex min-w-0 flex-col gap-1 text-xs">
+          <span className="font-sans font-semibold uppercase tracking-wide">Metode</span>
           <select
-            className="border-2 border-ink bg-white px-2 py-1"
+            className="min-h-11 w-full border-2 border-ink bg-white px-2 py-1"
             value={method}
             onChange={(e) => setMethod(e.target.value)}
           >
@@ -109,10 +111,10 @@ export function HistoryPanel() {
             <option value="WHATSAPP">WhatsApp</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="font-display uppercase">Tipe</span>
+        <label className="flex min-w-0 flex-col gap-1 text-xs">
+          <span className="font-sans font-semibold uppercase tracking-wide">Tipe</span>
           <select
-            className="border-2 border-ink bg-white px-2 py-1"
+            className="min-h-11 w-full border-2 border-ink bg-white px-2 py-1"
             value={orderType}
             onChange={(e) => setOrderType(e.target.value)}
           >
@@ -121,17 +123,17 @@ export function HistoryPanel() {
             <option value="OTS">OTS</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="font-display uppercase">Cari</span>
+        <label className="flex min-w-0 flex-col gap-1 text-xs">
+          <span className="font-sans font-semibold uppercase tracking-wide">Cari</span>
           <input
-            className="border-2 border-ink bg-white px-2 py-1"
+            className="min-h-11 w-full border-2 border-ink bg-white px-2 py-1"
             placeholder="Kode invoice"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
-        <a href={`/api/operator/recap?${query}${query ? "&" : ""}format=csv`}>
-          <Button size="sm" variant="primary">
+        <a className="col-span-2 sm:col-span-1" href={`/api/operator/recap?${query}${query ? "&" : ""}format=csv`}>
+          <Button size="sm" variant="primary" className="w-full">
             {copy.operator.history.exportCsv}
           </Button>
         </a>
@@ -165,10 +167,10 @@ export function HistoryPanel() {
         </section>
       )}
 
-      <section className="min-h-0 flex-1 overflow-auto border-2 border-ink bg-white">
+      <section className="hidden min-h-0 flex-1 overflow-auto border-2 border-ink bg-white md:block">
         <table className="w-full border-collapse text-xs">
           <thead className="sticky top-0 bg-brand-yellow">
-            <tr className="text-left font-display uppercase">
+            <tr className="text-left font-sans font-semibold uppercase tracking-wide">
               <th className="border-b-2 border-ink px-2 py-1">Kode</th>
               <th className="border-b-2 border-ink px-2 py-1">Tipe</th>
               <th className="border-b-2 border-ink px-2 py-1">Status</th>
@@ -190,8 +192,8 @@ export function HistoryPanel() {
                 </td>
                 <td className="border-b border-ink/20 px-2 py-1">
                   {item.orderType === "PO"
-                    ? item.packageType ?? "PO"
-                    : `${item.packageStripsCount}x Strip`}
+                    ? `${item.frameType} · ${item.packageType ?? "PO"}`
+                    : `${item.frameType} · ${item.packageStripsCount} strip`}
                 </td>
                 <td className="border-b border-ink/20 px-2 py-1 font-mono">
                   {rupiah(item.totalAmount)}
@@ -228,6 +230,53 @@ export function HistoryPanel() {
             )}
           </tbody>
         </table>
+      </section>
+      <section className="flex flex-col gap-2 md:hidden">
+        {(payload?.items ?? []).map((item) => (
+          <article key={item.id} className="border-2 border-ink bg-white p-3 shadow-brut-sm">
+            <header className="flex flex-wrap items-start gap-2">
+              <div className="mr-auto min-w-0">
+                <p className="break-all font-mono text-sm font-bold">{item.code}</p>
+                <p className="font-sans text-xs font-semibold uppercase tracking-wide">
+                  {item.frameType} ·{" "}
+                  {item.orderType === "PO"
+                    ? item.packageType ?? "PO"
+                    : `${item.packageStripsCount} strip`}
+                </p>
+              </div>
+              <span className="border-2 border-ink bg-paper px-2 py-1 font-sans text-[11px] font-semibold uppercase tracking-wide">
+                {copy.status[item.status as keyof typeof copy.status] ?? item.status}
+                {item.cancelReason === "OPERATOR_AFTER_PAYMENT" && ` (${copy.status.VOID})`}
+              </span>
+            </header>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-mono font-bold">{rupiah(item.totalAmount)}</span>
+              <span>{item.paymentMethod
+                ? copy.paymentMethod[item.paymentMethod as keyof typeof copy.paymentMethod] ??
+                  item.paymentMethod
+                : "—"}</span>
+              <span>{dayStamp(item.createdAt)}</span>
+            </div>
+            {item.status === "COMPLETED" &&
+              item.hasFinal &&
+              item.softCopyAvailable &&
+              item.sessionId && (
+                <Button
+                  size="xs"
+                  variant="primary"
+                  className="mt-2 w-full"
+                  onClick={() => setQrSession(item.sessionId)}
+                >
+                  {copy.operator.actions.showQr}
+                </Button>
+              )}
+          </article>
+        ))}
+        {!loading && (payload?.items.length ?? 0) === 0 && (
+          <p className="border-2 border-ink bg-white px-2 py-10 text-center text-ink/40">
+            {copy.operator.queue.empty}
+          </p>
+        )}
       </section>
       {qrSession && <QrModal sessionId={qrSession} onClose={() => setQrSession(null)} />}
     </div>

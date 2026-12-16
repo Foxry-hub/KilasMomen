@@ -64,7 +64,7 @@ export function CameraPanel({ kiosk, refreshKey, onSaved }: Props) {
       </header>
       <div className="flex flex-col gap-2 p-3 text-xs">
         <label className="flex flex-col gap-1">
-          <span className="font-display uppercase">Sumber</span>
+          <span className="font-sans font-semibold uppercase tracking-wide">Sumber</span>
           <select
             className="border-2 border-ink bg-white px-2 py-1.5"
             value={source}
@@ -79,7 +79,7 @@ export function CameraPanel({ kiosk, refreshKey, onSaved }: Props) {
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-display uppercase">Perangkat terdeteksi kios</span>
+          <span className="font-sans font-semibold uppercase tracking-wide">Perangkat terdeteksi kios</span>
           <select
             className="border-2 border-ink bg-white px-2 py-1.5"
             value={label}
@@ -98,7 +98,7 @@ export function CameraPanel({ kiosk, refreshKey, onSaved }: Props) {
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-display uppercase">Resolusi maksimum</span>
+          <span className="font-sans font-semibold uppercase tracking-wide">Resolusi maksimum</span>
           <select
             className="border-2 border-ink bg-white px-2 py-1.5"
             value={maxRes}

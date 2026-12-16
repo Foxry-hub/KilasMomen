@@ -40,11 +40,11 @@ export function OperatorHome() {
   };
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 gap-3 p-3 lg:grid-cols-12">
-      <div className="min-h-0 lg:col-span-8">
+    <div className="scrollbar-brut flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3 lg:grid lg:grid-cols-12 lg:overflow-hidden">
+      <div className="h-[min(65dvh,520px)] min-h-[420px] shrink-0 lg:col-span-8 lg:h-auto lg:min-h-0">
         <QueueBoard queue={queue} reload={reload} connection={connection} />
       </div>
-      <aside className="scrollbar-brut flex min-h-0 flex-col gap-3 overflow-y-auto lg:col-span-4">
+      <aside className="flex shrink-0 flex-col gap-3 lg:col-span-4 lg:min-h-0 lg:overflow-y-auto">
         <CameraPanel kiosk={status?.kiosk ?? null} refreshKey={eventKey} onSaved={reload} />
 
         <section className="border-4 border-ink bg-white shadow-brut">
@@ -60,7 +60,7 @@ export function OperatorHome() {
                 ] as const
               ).map(([key, label]) => (
                 <div key={key} className="border-2 border-ink bg-paper py-1.5">
-                  <dt className="font-display uppercase">{label}</dt>
+                  <dt className="font-sans text-xs font-semibold uppercase tracking-wide">{label}</dt>
                   <dd className="font-mono text-lg">{counts[key]}</dd>
                 </div>
               ))}
@@ -68,13 +68,13 @@ export function OperatorHome() {
             <div className="mt-3 flex flex-col gap-2">
               <Link
                 href="/operator/frames"
-                className="border-2 border-ink bg-brand-yellow px-3 py-2 text-center font-display text-xs uppercase shadow-brut-sm"
+                className="border-2 border-ink bg-brand-yellow px-3 py-2 text-center font-sans text-xs font-bold uppercase tracking-wide shadow-brut-sm"
               >
                 Kelola Frame
               </Link>
               <Link
                 href="/operator/riwayat"
-                className="border-2 border-ink bg-white px-3 py-2 text-center font-display text-xs uppercase shadow-brut-sm"
+                className="border-2 border-ink bg-white px-3 py-2 text-center font-sans text-xs font-bold uppercase tracking-wide shadow-brut-sm"
               >
                 Riwayat &amp; Rekap
               </Link>

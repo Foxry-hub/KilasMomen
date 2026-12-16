@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyKioskRequest } from "@/lib/auth";
+import { SHOT_COUNT } from "@/lib/constants";
 import { SETTING_KEYS, getSettings } from "@/lib/settings";
 import { getPackagePrices } from "@/lib/package-prices";
 
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
       maxResolution: settings[SETTING_KEYS.CAMERA_MAX_RESOLUTION],
     },
     countdownSec: 5,
-    photoCount: Number(settings[SETTING_KEYS.SHOTS_COUNT]) || 6,
+    photoCount: SHOT_COUNT,
     retakeQuota: Number(settings[SETTING_KEYS.RETAKE_MAX]) || 3,
     autoResetSec: Number(settings[SETTING_KEYS.KIOSK_AUTO_RESET_SEC]) || 10,
     idleCancelSec: Number(settings[SETTING_KEYS.KIOSK_IDLE_CANCEL_SEC]) || 90,

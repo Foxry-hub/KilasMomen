@@ -48,7 +48,7 @@ export default function ReviewPage() {
   );
 
   const photos = data?.session?.photos ?? [];
-  const targetShotCount = data?.session?.frame?.slotCount ?? SHOT_COUNT;
+  const targetShotCount = SHOT_COUNT;
   const slots = Array.from({ length: targetShotCount }, (_, i) =>
     photos.find((p) => p.shotIndex === i + 1)
   );
@@ -73,10 +73,10 @@ export default function ReviewPage() {
         </span>
       </header>
 
-      <main className="scrollbar-hidden min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
-        <div className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-4 md:grid-cols-3">
+      <main className="min-h-0 flex-1 overflow-hidden p-2 sm:p-3 lg:p-4">
+        <div className="mx-auto grid h-full w-full max-w-5xl grid-cols-2 content-center gap-2 sm:grid-cols-3 lg:grid-cols-6 lg:gap-3">
           {slots.map((photo, idx) => (
-            <div key={idx} className="flex flex-col border-4 border-ink bg-white p-2 shadow-brut">
+            <div key={idx} className="flex min-h-0 flex-col border-4 border-ink bg-white p-1.5 shadow-brut sm:p-2">
               <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-ink/10">
                 {photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -100,7 +100,7 @@ export default function ReviewPage() {
                   retakeShot !== null
                 }
                 onClick={() => retake(idx + 1)}
-                className="mt-2 border-4 border-ink bg-brand-cyan py-2 font-display text-sm uppercase shadow-brut-sm transition-transform duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:disabled-stripes disabled:cursor-not-allowed"
+                className="mt-1 min-h-11 border-4 border-ink bg-brand-cyan py-2 font-display text-xs uppercase shadow-brut-sm transition-transform duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:disabled-stripes disabled:cursor-not-allowed sm:mt-2 sm:text-sm"
               >
                 {copy.kiosk.review.retake}
               </button>
@@ -109,12 +109,12 @@ export default function ReviewPage() {
         </div>
       </main>
 
-      <footer className="shrink-0 border-t-4 border-ink bg-white p-4 lg:p-5">
+      <footer className="shrink-0 border-t-4 border-ink bg-white p-2 sm:p-3">
         <button
           type="button"
           disabled={!data || photos.length < targetShotCount || retakeShot !== null}
           onClick={() => router.push(editorPath)}
-          className="mx-auto block w-full max-w-3xl border-4 border-ink bg-brand-green py-5 font-display text-2xl uppercase shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:disabled-stripes disabled:cursor-not-allowed lg:text-3xl"
+          className="mx-auto block min-h-11 w-full max-w-3xl border-4 border-ink bg-brand-green py-3 font-display text-xl uppercase shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:disabled-stripes disabled:cursor-not-allowed sm:py-4 sm:text-2xl lg:text-3xl"
         >
           {copy.kiosk.review.continue}
         </button>

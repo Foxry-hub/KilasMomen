@@ -34,6 +34,10 @@ export async function GET(
       downloadUrl: `/api/public/invoice/${token}/image?download=1`,
       imageUrl: `/api/public/invoice/${token}/image`,
       rawPhotosUrl: `/api/public/invoice/${token}/raw-photos`,
+      photos: (transaction.session?.photos ?? []).map((photo) => ({
+        shotIndex: photo.shotIndex,
+        url: `/api/public/invoice/${encodeURIComponent(token)}/photos/${photo.shotIndex}`,
+      })),
     },
     { headers: CORS_HEADERS }
   );

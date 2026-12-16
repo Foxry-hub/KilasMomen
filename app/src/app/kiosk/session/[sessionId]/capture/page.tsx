@@ -56,7 +56,7 @@ export default function CapturePage() {
       setEnded(true);
     },
   });
-  const targetShotCount = data?.session?.frame?.slotCount ?? SHOT_COUNT;
+  const targetShotCount = SHOT_COUNT;
 
   const camera = useCamera({
     source: config?.camera.source,
@@ -289,28 +289,28 @@ export default function CapturePage() {
           autoPlay
           playsInline
           muted
-          className="h-full w-full scale-x-[-1] object-cover"
+          className="h-full w-full scale-x-[-1] object-contain"
         />
 
         {!retakeMode && !prepared && data?.session?.frame && (
-          <div className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-paper/95 p-4 lg:p-8">
-            <section className="grid w-full max-w-5xl gap-6 border-4 border-ink bg-white p-5 text-center shadow-brut-xl lg:grid-cols-2 lg:items-center lg:p-8">
+          <div className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden bg-paper/95 p-2 sm:p-3 lg:p-4">
+            <section className="grid max-h-full w-full max-w-5xl min-h-0 gap-2 overflow-hidden border-4 border-ink bg-white p-2 text-center shadow-brut-xl sm:gap-4 sm:p-4 lg:grid-cols-2 lg:items-center lg:p-5">
               <div className="flex min-h-0 items-center justify-center border-2 border-ink bg-paper p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={data.session.frame.overlayUrl}
                   alt={data.session.frame.name}
-                  className="max-h-[45svh] max-w-full object-contain"
+                  className="max-h-[min(34dvh,220px)] max-w-full object-contain sm:max-h-[min(42dvh,300px)] lg:max-h-[calc(100dvh-220px)]"
                 />
               </div>
-              <div className="flex flex-col items-center gap-5">
+              <div className="flex min-h-0 flex-col items-center justify-center gap-2 sm:gap-3">
                 <div>
-                  <h1 className="font-display text-4xl uppercase lg:text-5xl">SIAP BERFOTO?</h1>
-                  <p className="mt-3 font-display text-lg uppercase">{data.session.frame.name}</p>
-                  <p className="mt-2 text-base">
+                  <h1 className="font-display text-2xl uppercase sm:text-4xl lg:text-5xl">SIAP BERFOTO?</h1>
+                  <p className="mt-1 font-display text-base uppercase sm:mt-3 sm:text-lg">{data.session.frame.name}</p>
+                  <p className="mt-1 text-sm sm:mt-2 sm:text-base">
                     Anda akan mengisi {data.session.frame.slotCount} slot foto.
                   </p>
-                  <p className="mt-3 text-sm">Siapkan gayamu dan posisi di depan kamera!</p>
+                  <p className="mt-1 text-xs sm:mt-3 sm:text-sm">Siapkan gayamu dan posisi di depan kamera!</p>
                   {!cameraActive && (
                     <p className="mt-3 text-sm text-brand-red">
                       {cameraError ?? "Menunggu kamera siap."}
@@ -321,7 +321,7 @@ export default function CapturePage() {
                   type="button"
                   disabled={!cameraActive || changingFrame}
                   onClick={() => setPrepared(true)}
-                  className="w-full border-4 border-ink bg-brand-green px-8 py-5 font-display text-3xl uppercase shadow-brut-lg active:translate-x-1 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+                  className="min-h-11 w-full border-4 border-ink bg-brand-green px-4 py-3 font-display text-xl uppercase shadow-brut-lg active:translate-x-1 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 sm:px-8 sm:py-4 sm:text-3xl"
                 >
                   MULAI FOTO
                 </button>
@@ -329,7 +329,7 @@ export default function CapturePage() {
                   type="button"
                   disabled={changingFrame}
                   onClick={() => void changeFrame()}
-                  className="border-2 border-ink bg-white px-4 py-2 font-display text-xs uppercase"
+                  className="min-h-11 border-2 border-ink bg-white px-4 py-2 font-display text-xs uppercase"
                 >
                   {changingFrame ? "MEMUAT..." : "Ganti Frame"}
                 </button>

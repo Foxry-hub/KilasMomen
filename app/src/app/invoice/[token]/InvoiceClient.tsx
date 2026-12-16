@@ -6,6 +6,7 @@ import { copy } from "@/lib/copy.id";
 interface InvoiceData {
   code: string;
   filter: string;
+  photos: { shotIndex: number; url: string }[];
 }
 
 /** Halaman unduh soft copy untuk pengunjung (mobile-first) (§6.4). */
@@ -42,6 +43,7 @@ export default function InvoiceClient({ token }: { token: string }) {
     invoice && invoice.filter in copy.filter
       ? copy.filter[invoice.filter as keyof typeof copy.filter]
       : invoice?.filter;
+  const photos = invoice?.photos ?? [];
 
   return (
     <main className="mx-auto flex min-h-[100svh] w-full max-w-lg flex-col bg-paper p-4 sm:p-6">
@@ -109,6 +111,34 @@ export default function InvoiceClient({ token }: { token: string }) {
                   {copy.invoice.downloadRaw}
                 </a>
               </div>
+
+              {photos.length > 0 && (
+                <section className="mt-6">
+                  <h3 className="mb-3 font-display text-lg uppercase">Foto Jepretan</h3>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {photos.map((photo) => (
+                      <a
+                        key={photo.shotIndex}
+                        href={photo.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="border-2 border-ink bg-white p-1 shadow-brut-sm"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo.url}
+                          alt={`Foto ${photo.shotIndex}`}
+                          loading="lazy"
+                          className="aspect-[4/3] w-full object-cover"
+                        />
+                        <span className="block pt-1 text-center font-mono text-xs">
+                          #{photo.shotIndex}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              )}
             </>
           )}
 

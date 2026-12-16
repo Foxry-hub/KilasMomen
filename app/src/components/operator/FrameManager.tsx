@@ -98,8 +98,8 @@ function FrameEditRow({
           editable
           onChange={setSlots}
         />
-        <div className="flex flex-col items-start gap-2">
-          <label className="flex items-center gap-2 font-display uppercase">
+        <div className="flex flex-col items-stretch gap-2 lg:items-start">
+          <label className="flex min-h-11 items-center gap-2 font-sans text-sm font-semibold uppercase tracking-wide">
             Jumlah Slot
             <select
               className="border-2 border-ink bg-white px-2 py-1"
@@ -113,12 +113,13 @@ function FrameEditRow({
               ))}
             </select>
           </label>
-          <Button size="xs" variant="secondary" disabled={detecting || busy} onClick={detectSlots}>
+          <Button size="xs" variant="secondary" className="min-h-11 w-full lg:w-auto" disabled={detecting || busy} onClick={detectSlots}>
             DETEKSI ULANG SLOT
           </Button>
           <Button
             size="xs"
             variant="secondary"
+            className="min-h-11 w-full lg:w-auto"
             disabled={busy || slots.length === 0}
             onClick={alignSlots}
           >
@@ -127,18 +128,19 @@ function FrameEditRow({
           <Button
             size="xs"
             variant="secondary"
+            className="min-h-11 w-full lg:w-auto"
             disabled={busy || slots.length === 0}
             onClick={() => setSlots(slots.map((slot) => ({ ...slot, rotation: 0 })))}
           >
             LURUSKAN SEMUA (0°)
           </Button>
-          <Button size="xs" variant="success" disabled={busy || detecting} onClick={save}>
+          <Button size="xs" variant="success" className="min-h-11 w-full lg:w-auto" disabled={busy || detecting} onClick={save}>
             SIMPAN PERUBAHAN FRAME
           </Button>
         </div>
         <div className="flex flex-col gap-2 text-xs">
           <label className="flex flex-col gap-1">
-            <span className="font-display uppercase">Nama</span>
+            <span className="font-sans font-semibold uppercase tracking-wide">Nama</span>
             <input
               className="border-2 border-ink bg-white px-2 py-1.5"
               value={name}
@@ -146,7 +148,7 @@ function FrameEditRow({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="font-display uppercase">Tipe Frame</span>
+            <span className="font-sans font-semibold uppercase tracking-wide">Tipe Frame</span>
             <select
               className="border-2 border-ink bg-white px-2 py-1.5"
               value={frameType}
@@ -156,7 +158,7 @@ function FrameEditRow({
               <option value="KORAN">KORAN</option>
             </select>
           </label>
-          <p className="text-xs font-display uppercase">
+          <p className="font-sans text-xs font-semibold uppercase tracking-wide">
             Ukuran Cetak: {frameType === "KORAN" ? "A4" : "2x6"}{" "}
             {frame.canvasHeight >= frame.canvasWidth ? "Potret" : "Lansekap"}
             {frameType === "STRIP" ? " (2-up 4R)" : ""}
@@ -167,7 +169,7 @@ function FrameEditRow({
               checked={isRecommended}
               onChange={(e) => setIsRecommended(e.target.checked)}
             />
-            <span className="font-display uppercase">{copy.operator.frames.recommend}</span>
+            <span className="font-sans font-semibold uppercase tracking-wide">{copy.operator.frames.recommend}</span>
           </label>
           {error && <p className="text-brand-red">{error}</p>}
           <div className="flex gap-2">
@@ -220,15 +222,15 @@ export function FrameManager() {
 
   return (
     <div className="scrollbar-brut flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-xl uppercase">{copy.operator.frames.title}</h2>
-        <Button size="sm" variant="primary" onClick={() => setShowUpload((v) => !v)}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-sans text-xl font-semibold uppercase tracking-wide">{copy.operator.frames.title}</h2>
+        <Button size="sm" variant="primary" className="min-h-11 shrink-0" onClick={() => setShowUpload((v) => !v)}>
           {showUpload ? copy.common.cancel : copy.operator.frames.upload}
         </Button>
       </div>
 
       {notice && (
-        <p className="border-2 border-ink bg-brand-red px-3 py-1.5 text-xs text-white">{notice}</p>
+        <p className="border-2 border-ink bg-brand-red px-3 py-1.5 font-sans text-xs font-semibold tracking-wide text-white">{notice}</p>
       )}
 
       {showUpload && (
@@ -241,7 +243,7 @@ export function FrameManager() {
         />
       )}
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {frames.map((frame) => (
           <article
             key={frame.id}
@@ -268,9 +270,9 @@ export function FrameManager() {
                 </div>
                 <div className="flex flex-1 flex-col gap-1 p-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display uppercase">{frame.name}</span>
+                    <span className="font-sans font-semibold uppercase tracking-wide">{frame.name}</span>
                     {frame.isRecommended && (
-                      <span className="border-2 border-ink bg-brand-yellow px-1 text-[10px] font-display uppercase">
+                      <span className="border-2 border-ink bg-brand-yellow px-1 text-[11px] font-sans font-semibold uppercase tracking-wide">
                         Rekomendasi
                       </span>
                     )}
@@ -282,7 +284,7 @@ export function FrameManager() {
                   <div className="mt-1 flex flex-wrap gap-1">
                     <button
                       className={[
-                        "border-2 border-ink px-1.5 py-0.5 font-display text-[10px] uppercase",
+                        "min-h-11 border-2 border-ink px-2 py-2 font-sans text-[11px] font-bold uppercase tracking-wide",
                         frame.isActive ? "bg-brand-green" : "bg-white",
                       ].join(" ")}
                       onClick={() => patch(frame.id, { isActive: !frame.isActive })}
@@ -290,19 +292,19 @@ export function FrameManager() {
                       {copy.operator.frames.active}
                     </button>
                     <button
-                      className="border-2 border-ink bg-white px-1.5 py-0.5 font-display text-[10px] uppercase"
+                      className="min-h-11 border-2 border-ink bg-white px-2 py-2 font-sans text-[11px] font-bold uppercase tracking-wide"
                       onClick={() => patch(frame.id, { isRecommended: !frame.isRecommended })}
                     >
                       Rekomendasi
                     </button>
                     <button
-                      className="border-2 border-ink bg-brand-cyan px-1.5 py-0.5 font-display text-[10px] uppercase"
+                      className="min-h-11 border-2 border-ink bg-brand-cyan px-2 py-2 font-sans text-[11px] font-bold uppercase tracking-wide"
                       onClick={() => setEditing(frame.id)}
                     >
                       {copy.common.edit}
                     </button>
                     <button
-                      className="border-2 border-ink bg-brand-red px-1.5 py-0.5 font-display text-[10px] uppercase text-white"
+                      className="min-h-11 border-2 border-ink bg-brand-red px-2 py-2 font-sans text-[11px] font-bold uppercase tracking-wide text-white"
                       onClick={() => void remove(frame)}
                     >
                       HAPUS
@@ -314,7 +316,7 @@ export function FrameManager() {
           </article>
         ))}
         {frames.length === 0 && (
-          <p className="col-span-full py-10 text-center font-display text-sm text-ink/40">
+          <p className="col-span-full py-10 text-center font-sans text-sm font-medium text-ink/40">
             Belum ada frame. Unggah PNG transparan untuk memulai.
           </p>
         )}

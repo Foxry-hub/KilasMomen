@@ -26,9 +26,9 @@ export function OperatorShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex h-svh flex-col overflow-hidden">
+    <div className="flex h-dvh flex-col overflow-x-hidden overflow-y-hidden">
       <header className="shrink-0 border-b-4 border-ink bg-paper">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
           <div className="flex items-baseline gap-2">
             <span className="font-display text-xl uppercase leading-none">
               {copy.brand.name}
@@ -37,7 +37,7 @@ export function OperatorShell({ children }: { children: React.ReactNode }) {
           </div>
           <StatusHeader status={status} />
         </div>
-        <nav className="flex flex-wrap items-center gap-2 border-t-2 border-ink px-4 py-1.5">
+        <nav className="flex flex-wrap items-center gap-1.5 border-t-2 border-ink px-3 py-1.5 pb-2 pr-2 md:flex-nowrap md:gap-2 sm:px-4">
           {NAV.map((item) => {
             const active =
               item.href === "/operator"
@@ -48,8 +48,8 @@ export function OperatorShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={[
-                  "border-2 border-ink px-3 py-1 font-display text-xs uppercase",
-                  active ? "bg-brand-yellow shadow-brut-sm" : "bg-white",
+                  "min-h-11 shrink-0 whitespace-nowrap border-2 border-ink px-2.5 py-2 font-sans text-xs font-bold uppercase tracking-wide shadow-[3px_3px_0px_#000] sm:px-4 sm:py-2.5 sm:text-sm",
+                  active ? "bg-brand-yellow" : "bg-white",
                 ].join(" ")}
               >
                 {item.label}
@@ -58,7 +58,7 @@ export function OperatorShell({ children }: { children: React.ReactNode }) {
           })}
           <button
             onClick={logout}
-            className="ml-auto border-2 border-ink bg-brand-red px-3 py-1 font-display text-xs uppercase text-white"
+            className="min-h-11 shrink-0 whitespace-nowrap border-2 border-ink bg-brand-red px-2.5 py-2 font-sans text-xs font-bold uppercase tracking-wide text-white shadow-[3px_3px_0px_#000] sm:px-4 sm:py-2.5 sm:text-sm md:ml-auto"
           >
             {copy.operator.nav.logout}
           </button>

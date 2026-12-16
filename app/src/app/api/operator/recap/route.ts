@@ -50,6 +50,7 @@ export async function GET(request: Request) {
       id: row.id,
       code: row.code,
       orderType: row.orderType,
+      frameType: row.frameType === "KORAN" ? "KORAN" : "STRIP",
       packageType: row.preOrder?.packageType ?? null,
       status: row.status,
       totalAmount: row.totalAmount,

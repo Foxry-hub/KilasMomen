@@ -56,7 +56,7 @@ export function QrModal({ sessionId, onClose }: { sessionId: string; onClose: ()
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md border-4 border-ink bg-paper shadow-brut-xl"
+        className="max-h-[90dvh] w-[95vw] max-w-lg overflow-hidden border-4 border-ink bg-paper shadow-brut-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b-4 border-ink bg-brand-cyan px-4 py-3">
@@ -66,17 +66,17 @@ export function QrModal({ sessionId, onClose }: { sessionId: string; onClose: ()
           <button
             onClick={onClose}
             aria-label={copy.common.close}
-            className="border-2 border-ink bg-white px-2 font-display text-lg leading-none"
+            className="min-h-11 min-w-11 border-2 border-ink bg-white px-2 font-sans text-lg font-semibold leading-none"
           >
             ×
           </button>
         </div>
 
-        <div className="max-h-[70svh] overflow-y-auto p-4 text-center">
+        <div className="max-h-[calc(90dvh-150px)] overflow-y-auto p-3 text-center sm:p-4">
           {failed && <p className="text-sm text-brand-red">{copy.errors.generic}</p>}
 
           {tunnelOffline && (
-            <p className="mb-3 border-2 border-ink bg-brand-red px-3 py-2 text-sm text-white">
+            <p className="mb-3 border-2 border-ink bg-brand-red px-3 py-2 font-sans text-sm font-semibold tracking-wide text-white">
               {copy.operator.tunnel.warning}
             </p>
           )}

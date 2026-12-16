@@ -115,14 +115,14 @@ export default function SplashPage() {
 
       <NoticeBanner message={notice} />
 
-      <div className="relative z-10 flex w-full max-w-4xl flex-col items-center gap-8 p-8 text-center">
-        <div className="border-4 border-ink bg-brand-yellow px-8 py-5 shadow-brut-xl">
-          <h1 className="font-display text-6xl uppercase leading-none tracking-tight xl:text-7xl">
+      <div className="relative z-10 flex w-full max-w-4xl flex-col items-center gap-[clamp(0.75rem,3dvh,2rem)] p-[clamp(1rem,4vw,2rem)] text-center">
+        <div className="border-4 border-ink bg-brand-yellow px-[clamp(1rem,4vw,2rem)] py-[clamp(0.75rem,2dvh,1.25rem)] shadow-brut-xl">
+          <h1 className="font-display text-[clamp(2.5rem,8vw,4.5rem)] uppercase leading-none tracking-tight">
             {copy.brand.name}
           </h1>
         </div>
 
-        <p className="font-display text-3xl uppercase text-white drop-shadow-[4px_4px_0_#000] xl:text-4xl">
+        <p className="font-display text-[clamp(1.25rem,4vw,2.25rem)] uppercase text-white drop-shadow-[4px_4px_0_#000]">
           {activePreOrder
             ? "Sesi PO siap dimulai"
             : copy.kiosk.splash.subtitle}
@@ -131,7 +131,7 @@ export default function SplashPage() {
         <button
           type="button"
           onClick={() => void handleStart()}
-          className="animate-wiggle w-full max-w-2xl border-4 border-ink bg-brand-pink px-10 py-8 font-display text-4xl uppercase leading-none tracking-tight shadow-brut-xl transition-transform duration-100 hover:animate-none active:translate-x-1 active:translate-y-1 active:shadow-none xl:text-5xl"
+          className="animate-wiggle w-full max-w-2xl border-4 border-ink bg-brand-pink px-6 py-[clamp(1rem,4dvh,2rem)] font-display text-[clamp(1.75rem,5vw,3rem)] uppercase leading-none tracking-tight shadow-brut-xl transition-transform duration-100 hover:animate-none active:translate-x-1 active:translate-y-1 active:shadow-none"
         >
           {activePreOrder ? "Mulai Sesi PO" : copy.kiosk.splash.start}
         </button>

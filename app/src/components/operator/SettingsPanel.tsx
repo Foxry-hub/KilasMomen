@@ -20,14 +20,14 @@ function Field({
 }) {
   return (
     <label className="flex flex-col gap-1 text-xs">
-      <span className="font-display uppercase">{label}</span>
+      <span className="font-sans font-semibold uppercase tracking-wide">{label}</span>
       {children}
       {hint && <span className="text-ink/50">{hint}</span>}
     </label>
   );
 }
 
-const inputClass = "border-2 border-ink bg-white px-2 py-1.5";
+const inputClass = "min-h-11 w-full border-2 border-ink bg-white px-2 py-1.5";
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -187,9 +187,9 @@ export function SettingsPanel() {
 
   return (
     <div className="scrollbar-brut flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-xl uppercase">{copy.operator.settings.title}</h2>
-        <Button size="sm" variant="success" disabled={busy} onClick={save}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="font-sans text-xl font-semibold uppercase tracking-wide">{copy.operator.settings.title}</h2>
+        <Button size="sm" variant="success" className="w-full sm:w-auto" disabled={busy} onClick={save}>
           SIMPAN PENGATURAN
         </Button>
       </div>
@@ -249,6 +249,7 @@ export function SettingsPanel() {
                     <Button
                       size="xs"
                       variant="danger"
+                      className="w-full sm:w-auto"
                       onClick={() => removePackage(frameType, index)}
                     >
                       HAPUS
@@ -256,7 +257,7 @@ export function SettingsPanel() {
                   </div>
                 </div>
               ))}
-              <Button size="xs" variant="secondary" onClick={() => addPackage(frameType)}>
+              <Button size="xs" variant="secondary" className="w-full sm:w-auto" onClick={() => addPackage(frameType)}>
                 + TAMBAH PAKET BARU
               </Button>
             </Group>
@@ -298,7 +299,7 @@ export function SettingsPanel() {
               onChange={(e) => set("fotocopy.messageTemplate", e.target.value)}
             />
           </Field>
-          <Button size="xs" variant="secondary" onClick={testWa}>
+          <Button size="xs" variant="secondary" className="w-full sm:w-auto" onClick={testWa}>
             Tes buka chat
           </Button>
         </Group>
@@ -333,7 +334,7 @@ export function SettingsPanel() {
                 set("kiosk.filterByActivePaper", e.target.checked ? "true" : "false")
               }
             />
-            <span className="font-display uppercase">Saring katalog sesuai kertas aktif</span>
+            <span className="font-sans font-semibold uppercase tracking-wide">Saring katalog sesuai kertas aktif</span>
           </label>
         </Group>
 
@@ -362,7 +363,7 @@ export function SettingsPanel() {
               onChange={(e) => set("event.autoCloseAt", e.target.value)}
             />
           </Field>
-          <Button size="xs" variant="danger" onClick={closeEvent}>
+          <Button size="xs" variant="danger" className="w-full sm:w-auto" onClick={closeEvent}>
             {copy.operator.event.close}
           </Button>
         </Group>

@@ -158,7 +158,9 @@ export function FramePreview({ imageUrl, width, height, slots, editable, onChang
       ref={boundsRef}
       className={[
         "flex w-full items-center justify-center",
-        editable ? "h-[min(70svh,520px)] min-h-[420px]" : "h-[60svh] max-h-[60svh]",
+        editable
+          ? "h-[min(48dvh,520px)] min-h-[240px] touch-none sm:min-h-[320px] lg:h-[min(70svh,520px)] lg:min-h-[320px]"
+          : "h-[60svh] max-h-[60svh]",
       ].join(" ")}
     >
       <div
@@ -194,7 +196,7 @@ export function FramePreview({ imageUrl, width, height, slots, editable, onChang
                 onPointerDown={(event) => begin(event, index, "move")}
                 onClick={() => setActive(index)}
               >
-                <span className="absolute left-0 top-0 bg-brand-red px-1 font-mono text-[10px] text-white">
+                <span className="absolute left-0 top-0 bg-brand-red px-1 font-sans text-[11px] font-bold tracking-wide text-white">
                   Slot {index + 1}
                 </span>
                 {editable && isActive && (
@@ -212,7 +214,7 @@ export function FramePreview({ imageUrl, width, height, slots, editable, onChang
                     <button
                       type="button"
                       aria-label={`Putar slot ${index + 1}`}
-                      className="absolute left-1/2 top-[calc(100%+0.65rem)] z-20 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border-2 border-ink bg-white font-display text-base leading-none text-ink shadow-md hover:bg-brand-yellow focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+                      className="absolute left-1/2 top-[calc(100%+0.65rem)] z-20 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border-2 border-ink bg-white font-sans text-base font-semibold leading-none text-ink shadow-md hover:bg-brand-yellow focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
                       style={{ transform: `translateX(-50%) rotate(${-rotation}deg)` }}
                       onPointerDown={(event) => begin(event, index, "rotate")}
                     >

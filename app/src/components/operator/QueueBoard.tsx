@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { copy } from "@/lib/copy.id";
+import { SHOT_COUNT } from "@/lib/constants";
 import { Button } from "@/components/ui/Button";
 import type { QueueItem, QueuePayload } from "@/lib/operator-types";
 import { buildPrintHtml, defaultPrintSheets } from "@/features/print/printProfile";
@@ -31,7 +32,7 @@ const STAGE_TEXT: Record<string, string> = {
 function StageLabel({ item }: { item: QueueItem }) {
   if (item.status !== "PROCESSING" || !item.stage) return null;
   if (item.stage === "PHOTO") {
-    return <span>{copy.processingStage.PHOTO(item.photoCount, item.slotCount ?? 6)}</span>;
+    return <span>{copy.processingStage.PHOTO(item.photoCount, SHOT_COUNT)}</span>;
   }
   return <span>Tahap: {STAGE_TEXT[item.stage] ?? item.stage}</span>;
 }
@@ -241,12 +242,12 @@ export function QueueBoard({ queue, reload, connection }: Props) {
       </header>
 
       {notice && (
-        <p className="border-b-2 border-ink bg-brand-red px-3 py-1.5 text-xs text-white">{notice}</p>
+        <p className="border-b-2 border-ink bg-brand-red px-3 py-1.5 font-sans text-xs font-semibold tracking-wide text-white">{notice}</p>
       )}
 
       <div className="scrollbar-brut min-h-0 flex-1 overflow-y-auto p-3">
         {active.length === 0 && (
-          <p className="py-10 text-center font-display text-sm text-ink/40">
+          <p className="py-10 text-center font-sans text-sm font-medium text-ink/40">
             {copy.operator.queue.empty}
           </p>
         )}
@@ -272,19 +273,19 @@ export function QueueBoard({ queue, reload, connection }: Props) {
                   <span className="font-mono text-sm font-bold">{item.code}</span>
                   <span
                     className={[
-                      "border-2 border-ink px-1.5 text-[10px] font-display uppercase",
+                      "border-2 border-ink px-1.5 text-[11px] font-sans font-semibold uppercase tracking-wide",
                       STATUS_CLASS[item.status] ?? "bg-white",
                     ].join(" ")}
                   >
                     {copy.status[item.status as keyof typeof copy.status] ?? item.status}
                   </span>
                   {item.stale && (
-                    <span className="border-2 border-ink bg-ink px-1.5 text-[10px] font-display uppercase text-white">
+                    <span className="border-2 border-ink bg-ink px-1.5 text-[11px] font-sans font-bold uppercase tracking-wide text-white">
                       {copy.status.STALE}
                     </span>
                   )}
                   {item.cancelReason === "OPERATOR_AFTER_PAYMENT" && (
-                    <span className="border-2 border-ink bg-brand-red px-1.5 text-[10px] font-display uppercase text-white">
+                    <span className="border-2 border-ink bg-brand-red px-1.5 text-[11px] font-sans font-bold uppercase tracking-wide text-white">
                       {copy.status.VOID}
                     </span>
                   )}
@@ -292,7 +293,7 @@ export function QueueBoard({ queue, reload, connection }: Props) {
 
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                   {noPackage ? (
-                    <span className="font-display text-ink/60">{copy.operator.queue.noPackage}</span>
+                    <span className="font-sans font-medium text-ink/60">{copy.operator.queue.noPackage}</span>
                   ) : (
                     <>
                       <span>
@@ -434,7 +435,7 @@ export function QueueBoard({ queue, reload, connection }: Props) {
 
         <div className="mt-4 border-t-2 border-ink pt-2">
           <button
-            className="font-display text-xs uppercase"
+            className="min-h-11 font-sans text-xs font-bold uppercase tracking-wide"
             onClick={() => setShowRecent((v) => !v)}
           >
             Riwayat: SELESAI {queue?.counts.completed ?? 0} · DIBATALKAN{" "}
@@ -450,7 +451,7 @@ export function QueueBoard({ queue, reload, connection }: Props) {
                   <span className="font-mono">{item.code}</span>
                   <span className="flex items-center gap-2">
                     {item.cancelReason === "OPERATOR_AFTER_PAYMENT" && (
-                      <span className="font-display uppercase text-brand-red">
+                      <span className="font-sans text-[11px] font-semibold uppercase tracking-wide text-brand-red">
                         {copy.status.VOID}
                       </span>
                     )}
@@ -469,7 +470,7 @@ export function QueueBoard({ queue, reload, connection }: Props) {
                     <span className="text-ink/60">{dayStamp(item.createdAt)}</span>
                     <span
                       className={[
-                        "border-2 border-ink px-1 text-[10px] font-display uppercase",
+                        "border-2 border-ink px-1 text-[11px] font-sans font-semibold uppercase tracking-wide",
                         STATUS_CLASS[item.status] ?? "bg-white",
                       ].join(" ")}
                     >
