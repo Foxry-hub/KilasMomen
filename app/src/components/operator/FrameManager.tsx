@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { copy } from "@/lib/copy.id";
 import { Button } from "@/components/ui/Button";
 import type { FrameRow, Slot } from "@/lib/operator-types";
+import { resizeSlots } from "@/features/frames/slot-editor";
 import { FramePreview } from "./FramePreview";
 import { FrameUploadForm } from "./FrameUploadForm";
 import { apiJson } from "./utils";
@@ -22,6 +23,7 @@ function FrameEditRow({
   const [isRecommended, setIsRecommended] = useState(frame.isRecommended);
   const [slots, setSlots] = useState<Slot[]>(frame.slots);
   const [slotCount, setSlotCount] = useState(frame.slotCount);
+  const [activeSlotIndex, setActiveSlotIndex] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,9 @@ function FrameEditRow({
       if (!response.ok || !Array.isArray(data.slots)) {
         throw new Error(data.error ?? "Gagal mendeteksi slot");
       }
-      setSlots(data.slots);
+      const nextSlots = resizeSlots(data.slots, slotCount, frame.canvasWidth, frame.canvasHeight);
+      setSlots(nextSlots);
+      setActiveSlotIndex(nextSlots.length ? 0 : null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Gagal mendeteksi slot");
     } finally {
@@ -66,6 +70,24 @@ function FrameEditRow({
       slots.reduce((sum, slot) => sum + slot.x + slot.w / 2, 0) / slots.length;
     const x = Math.max(0, Math.min(frame.canvasWidth - commonWidth, Math.round(centerX - commonWidth / 2)));
     setSlots(slots.map((slot) => ({ ...slot, x, w: commonWidth })));
+  };
+
+  const changeSlotCount = (nextCount: number) => {
+    const nextSlots = resizeSlots(slots, nextCount, frame.canvasWidth, frame.canvasHeight);
+    setSlotCount(nextCount);
+    setSlots(nextSlots);
+    if (nextCount > slots.length) setActiveSlotIndex(nextSlots.length - 1);
+    else if (activeSlotIndex !== null) setActiveSlotIndex(Math.min(activeSlotIndex, nextSlots.length - 1));
+  };
+
+  const addSlot = () => changeSlotCount(Math.min(6, slots.length + 1));
+
+  const removeLastSlot = () => {
+    if (slots.length <= 2) return;
+    const nextSlots = slots.slice(0, -1);
+    setSlots(nextSlots);
+    setSlotCount(nextSlots.length);
+    if (activeSlotIndex !== null) setActiveSlotIndex(Math.min(activeSlotIndex, nextSlots.length - 1));
   };
 
   const save = async () => {
@@ -97,6 +119,8 @@ function FrameEditRow({
           slots={slots}
           editable
           onChange={setSlots}
+          activeIndex={activeSlotIndex}
+          onActiveChange={setActiveSlotIndex}
         />
         <div className="flex flex-col items-stretch gap-2 lg:items-start">
           <label className="flex min-h-11 items-center gap-2 font-sans text-sm font-semibold uppercase tracking-wide">
@@ -104,7 +128,8 @@ function FrameEditRow({
             <select
               className="border-2 border-ink bg-white px-2 py-1"
               value={slotCount}
-              onChange={(event) => setSlotCount(Number(event.target.value))}
+              disabled={busy || detecting}
+              onChange={(event) => changeSlotCount(Number(event.target.value))}
             >
               {[2, 3, 4, 5, 6].map((count) => (
                 <option key={count} value={count}>
@@ -115,6 +140,24 @@ function FrameEditRow({
           </label>
           <Button size="xs" variant="secondary" className="min-h-11 w-full lg:w-auto" disabled={detecting || busy} onClick={detectSlots}>
             DETEKSI ULANG SLOT
+          </Button>
+          <Button
+            size="xs"
+            variant="secondary"
+            className="min-h-11 w-full lg:w-auto"
+            disabled={busy || detecting || slots.length >= 6}
+            onClick={addSlot}
+          >
+            + TAMBAH SLOT
+          </Button>
+          <Button
+            size="xs"
+            variant="secondary"
+            className="min-h-11 w-full lg:w-auto"
+            disabled={busy || detecting || slots.length <= 2}
+            onClick={removeLastSlot}
+          >
+            HAPUS SLOT TERAKHIR
           </Button>
           <Button
             size="xs"

@@ -10,6 +10,8 @@ interface Props {
   slots: Slot[];
   editable?: boolean;
   onChange?: (slots: Slot[]) => void;
+  activeIndex?: number | null;
+  onActiveChange?: (index: number) => void;
 }
 
 type ResizeHandle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
@@ -36,13 +38,28 @@ const RESIZE_HANDLES: { handle: ResizeHandle; position: string; cursor: string }
 ];
 
 /** Pratinjau overlay + penyesuaian slot di browser operator (§6.3.1). */
-export function FramePreview({ imageUrl, width, height, slots, editable, onChange }: Props) {
+export function FramePreview({
+  imageUrl,
+  width,
+  height,
+  slots,
+  editable,
+  onChange,
+  activeIndex,
+  onActiveChange,
+}: Props) {
   const boundsRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [bounds, setBounds] = useState({ width: 0, height: 0 });
   const drag = useRef<DragState | null>(null);
-  const [active, setActive] = useState<number | null>(null);
+  const [internalActive, setInternalActive] = useState<number | null>(null);
+  const active = activeIndex === undefined ? internalActive : activeIndex;
   const [rotationBadge, setRotationBadge] = useState<{ x: number; y: number; degrees: number } | null>(null);
+
+  const selectActive = (index: number) => {
+    setInternalActive(index);
+    onActiveChange?.(index);
+  };
 
   useEffect(() => {
     const el = boundsRef.current;
@@ -92,7 +109,7 @@ export function FramePreview({ imageUrl, width, height, slots, editable, onChang
       angleOffset: (origin.rotation ?? 0) - pointerAngle,
     };
     boxRef.current?.setPointerCapture(e.pointerId);
-    setActive(index);
+    selectActive(index);
   };
 
   const move = (e: React.PointerEvent) => {
@@ -194,7 +211,7 @@ export function FramePreview({ imageUrl, width, height, slots, editable, onChang
                   transformOrigin: "center",
                 }}
                 onPointerDown={(event) => begin(event, index, "move")}
-                onClick={() => setActive(index)}
+                onClick={() => selectActive(index)}
               >
                 <span className="absolute left-0 top-0 bg-brand-red px-1 font-sans text-[11px] font-bold tracking-wide text-white">
                   Slot {index + 1}

@@ -5,6 +5,7 @@ import { copy } from "@/lib/copy.id";
 import { Button } from "@/components/ui/Button";
 import type { FrameRow, Slot } from "@/lib/operator-types";
 import { suggestFramePrintProfile } from "@/features/frames/frame.config";
+import { resizeSlots } from "@/features/frames/slot-editor";
 import { FramePreview } from "./FramePreview";
 
 interface Suggestion {
@@ -43,6 +44,7 @@ export function FrameUploadForm({
   const imageUrlRef = useRef<string | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [activeSlotIndex, setActiveSlotIndex] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [frameType, setFrameType] = useState<"STRIP" | "KORAN">("STRIP");
   const [slotCount, setSlotCount] = useState(4);
@@ -67,7 +69,9 @@ export function FrameUploadForm({
       const data = (await res.json().catch(() => ({}))) as Analysis & { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Gagal menganalisis berkas");
       setAnalysis(data);
-      setSlots(data.slots ?? []);
+      const nextSlots = resizeSlots(data.slots ?? [], targetSlotCount, data.width, data.height);
+      setSlots(nextSlots);
+      setActiveSlotIndex(nextSlots.length ? 0 : null);
       return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Gagal menganalisis berkas");
@@ -93,6 +97,28 @@ export function FrameUploadForm({
     if (!analysis) return null;
     return suggestFramePrintProfile(analysis.width, analysis.height, frameType);
   }, [analysis, frameType]);
+
+  const changeSlotCount = (nextCount: number) => {
+    setSlotCount(nextCount);
+    if (!analysis) return;
+    const nextSlots = resizeSlots(slots, nextCount, analysis.width, analysis.height);
+    setSlots(nextSlots);
+    if (nextCount > slots.length) setActiveSlotIndex(nextSlots.length - 1);
+    else if (activeSlotIndex !== null) setActiveSlotIndex(Math.min(activeSlotIndex, nextSlots.length - 1));
+  };
+
+  const addSlot = () => {
+    if (!analysis) return;
+    changeSlotCount(Math.min(6, slots.length + 1));
+  };
+
+  const removeLastSlot = () => {
+    if (slots.length <= 2) return;
+    const nextSlots = slots.slice(0, -1);
+    setSlots(nextSlots);
+    setSlotCount(nextSlots.length);
+    if (activeSlotIndex !== null) setActiveSlotIndex(Math.min(activeSlotIndex, nextSlots.length - 1));
+  };
 
   const save = async () => {
     if (!file || !analysis) return;
@@ -157,15 +183,9 @@ export function FrameUploadForm({
                 slots={slots}
                 editable
                 onChange={setSlots}
+                activeIndex={activeSlotIndex}
+                onActiveChange={setActiveSlotIndex}
               />
-              <Button
-                size="xs"
-                variant="secondary"
-                disabled={busy}
-                onClick={() => { if (file) void analyzeFile(file, slotCount); }}
-              >
-                DETEKSI ULANG SLOT
-              </Button>
             </>
           )}
           {busy && !analysis && <p className="text-xs">{copy.common.loading}</p>}
@@ -184,7 +204,7 @@ export function FrameUploadForm({
                 <dt className="font-sans font-semibold uppercase tracking-wide">Megapiksel</dt>
                 <dd className="font-mono">{analysis.megapixels.toFixed(1)} MP</dd>
                 <dt className="font-sans font-semibold uppercase tracking-wide">Slot terdeteksi</dt>
-                <dd className="font-mono">{analysis.slots.length}</dd>
+                <dd className="font-mono">{slots.length}</dd>
                 <dt className="font-sans font-semibold uppercase tracking-wide">Profil cetak</dt>
                 <dd className="font-mono">
                   {printSuggestion?.paper} · {printSuggestion?.widthIn}×
@@ -233,10 +253,10 @@ export function FrameUploadForm({
             <select
               className="border-2 border-ink bg-white px-2 py-1.5"
               value={slotCount}
+              disabled={busy}
               onChange={(event) => {
                 const nextCount = Number(event.target.value);
-                setSlotCount(nextCount);
-                if (file) void analyzeFile(file, nextCount);
+                changeSlotCount(nextCount);
               }}
             >
               {[2, 3, 4, 5, 6].map((count) => (
@@ -244,6 +264,38 @@ export function FrameUploadForm({
               ))}
             </select>
           </label>
+
+          {analysis && (
+            <>
+              <Button
+                size="xs"
+                variant="secondary"
+                className="min-h-11 w-full"
+                disabled={busy}
+                onClick={() => { if (file) void analyzeFile(file, slotCount); }}
+              >
+                DETEKSI ULANG SLOT
+              </Button>
+              <Button
+                size="xs"
+                variant="secondary"
+                className="min-h-11 w-full"
+                disabled={busy || slots.length >= 6}
+                onClick={addSlot}
+              >
+                + TAMBAH SLOT
+              </Button>
+              <Button
+                size="xs"
+                variant="secondary"
+                className="min-h-11 w-full"
+                disabled={busy || slots.length <= 2}
+                onClick={removeLastSlot}
+              >
+                HAPUS SLOT TERAKHIR
+              </Button>
+            </>
+          )}
 
           <label className="flex items-center gap-2">
             <input

@@ -24,6 +24,8 @@ interface UseCameraResult {
   active: boolean;
   error: string | null;
   resolution: { width: number; height: number };
+  stream: MediaStream | null;
+  mainVideoRef: { current: HTMLVideoElement | null };
   /** Mirror capture → JPEG Blob (kualitas 0,92). */
   capture: () => Promise<Blob | null>;
   restart: () => void;
@@ -47,6 +49,7 @@ export function useCamera(options: UseCameraOptions = {}): UseCameraResult {
   const [active, setActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resolution, setResolution] = useState({ width: 0, height: 0 });
+  const [stream, setStream] = useState<MediaStream | null>(null);
 
   /** Pasang stream ke elemen video (dipanggil setiap elemen `<video>` ter-mount). */
   const attach = useCallback((el: HTMLVideoElement) => {
@@ -148,6 +151,7 @@ export function useCamera(options: UseCameraOptions = {}): UseCameraResult {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
+        setStream(null);
       }
       const existing = videoElRef.current;
       if (existing) {
@@ -175,6 +179,7 @@ export function useCamera(options: UseCameraOptions = {}): UseCameraResult {
         }
 
         streamRef.current = stream;
+        setStream(stream);
         setActive(true);
         setError(null);
 
@@ -269,6 +274,8 @@ export function useCamera(options: UseCameraOptions = {}): UseCameraResult {
     active,
     error,
     resolution,
+    stream,
+    mainVideoRef: videoElRef,
     capture,
     restart,
   };

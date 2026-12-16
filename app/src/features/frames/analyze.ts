@@ -31,15 +31,7 @@ export class FrameError extends Error {
 }
 
 function sortReadingOrder<T extends Slot>(slots: T[]): T[] {
-  const rows: T[][] = [];
-  for (const s of [...slots].sort((a, b) => a.y - b.y)) {
-    const row = rows.find(
-      (r) => Math.abs(r[0].y + r[0].h / 2 - (s.y + s.h / 2)) < DETECT.rowToleranceRatio * r[0].h
-    );
-    if (row) row.push(s);
-    else rows.push([s]);
-  }
-  return rows.flatMap((r) => r.sort((a, b) => a.x - b.x));
+  return [...slots].sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
 export interface AnalyzeResult {
@@ -132,7 +124,7 @@ export async function analyzeFrame(
 
   const shortSide = Math.min(width, height);
   const minArea = DETECT.minAreaRatio * width * height;
-  const minSide = DETECT.minSlotSideRatio * shortSide;
+  const minSide = DETECT.minSlotSidePx;
   const queue = new Int32Array(width * height);
   const found: (Slot & { area: number })[] = [];
 

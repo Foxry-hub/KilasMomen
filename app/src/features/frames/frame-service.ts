@@ -8,7 +8,7 @@ import type { Frame } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SETTING_KEYS, getSetting } from "@/lib/settings";
 import { isValidSlotCountForCategory, type FrameCategory } from "@/lib/constants";
-import { framePrintProfile, THUMB_MAX_SIDE } from "./frame.config";
+import { DETECT, framePrintProfile, THUMB_MAX_SIDE } from "./frame.config";
 import { isSlotWithinCanvasTolerance } from "./oriented-slot.mjs";
 import {
   analyzeFrame,
@@ -194,8 +194,7 @@ export async function createFrame(input: CreateFrameInput): Promise<Frame> {
     );
   }
 
-  const shortSide = Math.min(result.width, result.height);
-  const minSlotSide = 0.05 * shortSide;
+  const minSlotSide = DETECT.minSlotSidePx;
   for (const s of slots) {
     if (
       !isSlotWithinCanvasTolerance(s, result.width, result.height) ||
