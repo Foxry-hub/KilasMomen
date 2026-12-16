@@ -18,7 +18,11 @@ test("creates one 4R print page per selected sheet with two strips", () => {
   const html = buildPrintHtml("/final.jpg", "STRIP", 3);
   assert.equal((html.match(/class="print-page strip-sheet"/g) ?? []).length, 3);
   assert.equal((html.match(/class="strip-slot"/g) ?? []).length, 6);
-  assert.match(html, /@page \{ size: 4in 6in; margin: 0; \}/);
+  assert.match(html, /@page \{ size: 4in 6in; margin: 0 !important; \}/);
+  assert.match(html, /width: auto !important;/);
+  assert.match(html, /height: auto !important;/);
+  assert.match(html, /overflow: visible !important;/);
+  assert.match(html, /\.print-page \{\s*display: flex;/);
   assert.match(html, /object-fit: contain;/);
   assert.match(html, /\.print-page:last-child/);
 });
@@ -26,7 +30,7 @@ test("creates one 4R print page per selected sheet with two strips", () => {
 test("creates one A4 page per selected Koran sheet", () => {
   const html = buildPrintHtml("/final.jpg", "KORAN", 2);
   assert.equal((html.match(/class="print-page koran-sheet"/g) ?? []).length, 2);
-  assert.match(html, /@page \{ size: A4 portrait; margin: 0; \}/);
+  assert.match(html, /@page \{ size: A4 portrait; margin: 0 !important; \}/);
   assert.match(html, /width: 210mm;/);
   assert.match(html, /height: 297mm;/);
 });

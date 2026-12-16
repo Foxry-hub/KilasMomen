@@ -40,21 +40,24 @@ export function buildPrintHtml(
 <meta charset="utf-8" />
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  @page { size: ${pageSize}; margin: 0 !important; }
   @media print {
     * {
       box-sizing: border-box;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
-    @page { size: ${pageSize}; margin: 0; }
     html, body {
-      width: ${pageWidth};
-      height: ${pageHeight};
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
+      width: auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      background: #fff !important;
     }
     .print-page {
+      display: flex;
       position: relative;
       width: ${pageWidth};
       height: ${pageHeight};
@@ -64,7 +67,10 @@ export function buildPrintHtml(
       page-break-after: always;
       break-after: page;
     }
-    .print-page:last-child { page-break-after: auto; break-after: auto; }
+    .print-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
     img {
       display: block;
       width: 100%;
@@ -74,7 +80,6 @@ export function buildPrintHtml(
       object-fit: contain;
     }
     .strip-sheet {
-      display: flex;
       flex-direction: row;
       width: 4in;
       height: 6in;
@@ -96,7 +101,11 @@ export function buildPrintHtml(
       border-left: 1px dashed rgba(0,0,0,0.25);
       pointer-events: none;
     }
-    .koran-sheet { width: 210mm; height: 297mm; }
+    .koran-sheet {
+      flex-direction: row;
+      width: 210mm;
+      height: 297mm;
+    }
   }
 </style>
 </head>

@@ -178,7 +178,8 @@ export function QueueBoard({ queue, reload, connection }: Props) {
               return;
             }
             void waitForPrintImages(loadedWindow.document)
-              .then(() => {
+              .then(async () => {
+                await new Promise((resolve) => window.setTimeout(resolve, 100));
                 const remove = () => iframe.remove();
                 loadedWindow.addEventListener("afterprint", remove, { once: true });
                 loadedWindow.focus();
