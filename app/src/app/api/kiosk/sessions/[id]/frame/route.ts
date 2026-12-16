@@ -18,7 +18,6 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   }
 
   const frameId = typeof body.frameId === "string" ? body.frameId : "";
-  if (!frameId) return badRequest("Frame tidak valid");
 
   const session = await prisma.photoSession.findUnique({
     where: { id },
@@ -35,6 +34,8 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     publish("session", { action: "frame-cleared", sessionId: id });
     return NextResponse.json({ ok: true, frameId: null });
   }
+
+  if (!frameId) return badRequest("Frame tidak valid");
 
   const frame = await prisma.frame.findUnique({ where: { id: frameId } });
   if (!frame || !frame.isActive) return badRequest("Frame tidak tersedia");

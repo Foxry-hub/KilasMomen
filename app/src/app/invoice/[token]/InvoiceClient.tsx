@@ -75,6 +75,13 @@ export default function InvoiceClient({ token }: { token: string }) {
               <p className="font-display text-xl uppercase text-white">
                 {copy.invoice.expired}
               </p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="mt-4 border-2 border-ink bg-white px-4 py-2 font-display uppercase text-ink shadow-brut"
+              >
+                Muat Ulang
+              </button>
             </div>
           ) : (
             <>

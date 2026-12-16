@@ -33,7 +33,7 @@ export function deriveStage(row: Row): ProcessingStage | null {
   const session = row.session;
   if (!session) return null;
   if (!session.frameId) return "FRAME";
-  if (session.photos.length < 6) return "PHOTO";
+  if (session.photos.length < (session.frame?.slotCount ?? 6)) return "PHOTO";
   if (!session.finalImagePath) return "REVIEW";
   return "READY";
 }
@@ -61,6 +61,7 @@ export function toQueueItem(row: Row, info: EventInfo): QueueItem {
     sessionId: row.session?.id ?? null,
     frameId: row.session?.frameId ?? null,
     frameName: row.session?.frame?.name ?? null,
+    slotCount: row.session?.frame?.slotCount ?? null,
     photoCount: row.session?.photos.length ?? 0,
     hasFinal,
     softCopyAvailable:

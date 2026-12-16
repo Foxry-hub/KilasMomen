@@ -75,7 +75,7 @@ export const copy = {
 
   processingStage: {
     FRAME: "Pilih Frame",
-    PHOTO: (n: number) => `Foto ${n}/6`,
+    PHOTO: (n: number, total = 6) => `Foto ${n}/${total}`,
     REVIEW: "Tinjau / Edit",
     READY: "Hasil Siap",
   },

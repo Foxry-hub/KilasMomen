@@ -11,10 +11,10 @@ import {
   type Slot,
 } from "@/features/frames/analyze";
 import {
-  isSlotInsideCanvas,
   normalizeFrameSlots,
   serializeFrame,
 } from "@/features/frames/frame-service";
+import { isSlotWithinCanvasTolerance } from "@/features/frames/oriented-slot.mjs";
 import { resolveStoragePath } from "@/lib/media";
 
 /** Ubah metadata/slot/profil frame. Dimensi tidak dapat diubah (§9). */
@@ -64,16 +64,14 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     return badRequest("Jumlah slot tidak cocok dengan pilihan");
   }
 
-  const shortSide = Math.min(frame.canvasWidth, frame.canvasHeight);
-  const minSlotSide = 0.05 * shortSide;
   for (const s of nextSlots) {
     const bad =
       [s.x, s.y, s.w, s.h].some((n) => typeof n !== "number" || !Number.isFinite(n)) ||
       s.x < 0 ||
       s.y < 0 ||
-      !isSlotInsideCanvas(s, frame.canvasWidth, frame.canvasHeight) ||
-      s.w < minSlotSide ||
-      s.h < minSlotSide;
+      !isSlotWithinCanvasTolerance(s, frame.canvasWidth, frame.canvasHeight) ||
+      s.w < 20 ||
+      s.h < 20;
     if (bad) return badRequest("Ada slot di luar kanvas atau terlalu kecil");
   }
 

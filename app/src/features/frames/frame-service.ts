@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { SETTING_KEYS, getSetting } from "@/lib/settings";
 import { isValidSlotCountForCategory, type FrameCategory } from "@/lib/constants";
 import { THUMB_MAX_SIDE, suggestPrintProfile } from "./frame.config";
+import { isSlotWithinCanvasTolerance } from "./oriented-slot.mjs";
 import {
   analyzeFrame,
   buildAnalysis,
@@ -144,20 +145,6 @@ export function normalizeFrameSlots(slots: Slot[], width: number, height: number
   });
 }
 
-export function isSlotInsideCanvas(slot: Slot, width: number, height: number): boolean {
-  const radians = ((slot.rotation ?? 0) * Math.PI) / 180;
-  const halfWidth = (Math.abs(Math.cos(radians)) * slot.w + Math.abs(Math.sin(radians)) * slot.h) / 2;
-  const halfHeight = (Math.abs(Math.sin(radians)) * slot.w + Math.abs(Math.cos(radians)) * slot.h) / 2;
-  const centerX = slot.x + slot.w / 2;
-  const centerY = slot.y + slot.h / 2;
-  return (
-    centerX - halfWidth >= 0 &&
-    centerY - halfHeight >= 0 &&
-    centerX + halfWidth <= width &&
-    centerY + halfHeight <= height
-  );
-}
-
 function sanitizeName(name: string): string {
   const clean = name.replace(/[<>]/g, "").trim().slice(0, 60);
   return clean || "Frame";
@@ -210,7 +197,11 @@ export async function createFrame(input: CreateFrameInput): Promise<Frame> {
   const shortSide = Math.min(result.width, result.height);
   const minSlotSide = 0.05 * shortSide;
   for (const s of slots) {
-    if (!isSlotInsideCanvas(s, result.width, result.height) || s.w < minSlotSide || s.h < minSlotSide) {
+    if (
+      !isSlotWithinCanvasTolerance(s, result.width, result.height) ||
+      s.w < minSlotSide ||
+      s.h < minSlotSide
+    ) {
       throw new FrameError("SLOT_INVALID", "Ada slot di luar kanvas atau terlalu kecil");
     }
   }

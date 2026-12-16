@@ -31,7 +31,7 @@ const STAGE_TEXT: Record<string, string> = {
 function StageLabel({ item }: { item: QueueItem }) {
   if (item.status !== "PROCESSING" || !item.stage) return null;
   if (item.stage === "PHOTO") {
-    return <span>{copy.processingStage.PHOTO(item.photoCount)}</span>;
+    return <span>{copy.processingStage.PHOTO(item.photoCount, item.slotCount ?? 6)}</span>;
   }
   return <span>Tahap: {STAGE_TEXT[item.stage] ?? item.stage}</span>;
 }

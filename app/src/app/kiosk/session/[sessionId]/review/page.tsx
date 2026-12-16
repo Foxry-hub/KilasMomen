@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { copy } from "@/lib/copy.id";
+import { SHOT_COUNT } from "@/lib/constants";
 import { cacheBustedPhotoUrl } from "@/components/kiosk/api";
 import { useConfig, useHeartbeat, useKioskSession } from "@/components/kiosk/hooks";
 import { ConnectingOverlay, SessionEndedOverlay } from "@/components/kiosk/ScreenOverlays";
@@ -47,7 +48,10 @@ export default function ReviewPage() {
   );
 
   const photos = data?.session?.photos ?? [];
-  const slots = Array.from({ length: 6 }, (_, i) => photos.find((p) => p.shotIndex === i + 1));
+  const targetShotCount = data?.session?.frame?.slotCount ?? SHOT_COUNT;
+  const slots = Array.from({ length: targetShotCount }, (_, i) =>
+    photos.find((p) => p.shotIndex === i + 1)
+  );
 
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
@@ -108,7 +112,7 @@ export default function ReviewPage() {
       <footer className="shrink-0 border-t-4 border-ink bg-white p-4 lg:p-5">
         <button
           type="button"
-          disabled={!data || photos.length < 6 || retakeShot !== null}
+          disabled={!data || photos.length < targetShotCount || retakeShot !== null}
           onClick={() => router.push(editorPath)}
           className="mx-auto block w-full max-w-3xl border-4 border-ink bg-brand-green py-5 font-display text-2xl uppercase shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:disabled-stripes disabled:cursor-not-allowed lg:text-3xl"
         >

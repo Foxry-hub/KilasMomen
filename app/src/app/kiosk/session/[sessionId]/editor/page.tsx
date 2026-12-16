@@ -51,6 +51,7 @@ export default function EditorPage() {
 
   const session = data?.session ?? null;
   const frame = session?.frame ?? null;
+  const targetShotCount = frame?.slotCount ?? SHOT_COUNT;
   const photos = session?.photos ?? [];
   const photoSignature = photos.map((p) => `${p.url}|${p.capturedAt}`).join("|");
 
@@ -65,10 +66,10 @@ export default function EditorPage() {
       router.replace(donePath);
       return;
     }
-    if (session.photoCount < SHOT_COUNT) {
+    if (session.photoCount < targetShotCount) {
       router.replace(`/kiosk/session/${sessionId}/capture`);
     }
-  }, [data, session, router, sessionId, donePath]);
+  }, [data, session, router, sessionId, donePath, targetShotCount]);
 
   /* Pulihkan penempatan + filter tersimpan, atau pakai default slot i ← foto i+1 (§7.7). */
   useEffect(() => {
@@ -146,6 +147,7 @@ export default function EditorPage() {
       top: (s.y / ch) * 100,
       width: (s.w / cw) * 100,
       height: (s.h / ch) * 100,
+      rotation: s.rotation ?? 0,
     }));
   }, [frame]);
 
@@ -268,6 +270,8 @@ export default function EditorPage() {
                       top: `${rect.top}%`,
                       width: `${rect.width}%`,
                       height: `${rect.height}%`,
+                      transform: `rotate(${rect.rotation}deg)`,
+                      transformOrigin: "center center",
                     }}
                   >
                     {src ? (
@@ -301,7 +305,7 @@ export default function EditorPage() {
           {/* Grid 6 foto + filter (kanan) */}
           <section className={`${gridSpan} flex flex-col gap-4`}>
             <div className="grid grid-cols-3 gap-3">
-              {Array.from({ length: SHOT_COUNT }, (_, i) => {
+              {Array.from({ length: targetShotCount }, (_, i) => {
                 const n = i + 1;
                 const src = photoByShot[n];
                 const isSelected = selectedShot === n;

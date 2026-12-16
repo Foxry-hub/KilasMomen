@@ -56,6 +56,7 @@ export default function CapturePage() {
       setEnded(true);
     },
   });
+  const targetShotCount = data?.session?.frame?.slotCount ?? SHOT_COUNT;
 
   const camera = useCamera({
     source: config?.camera.source,
@@ -100,8 +101,8 @@ export default function CapturePage() {
       }
       return;
     }
-    if (s.photoCount >= SHOT_COUNT && !startedRef.current) navigateToReview();
-  }, [data, router, donePath, retakeMode, retakeShot, navigateToReview]);
+    if (s.photoCount >= targetShotCount && !startedRef.current) navigateToReview();
+  }, [data, router, donePath, retakeMode, retakeShot, navigateToReview, targetShotCount]);
 
   const upload = useCallback(
     (shotIndex: number, blob: Blob) => {
@@ -165,8 +166,8 @@ export default function CapturePage() {
   );
 
   const runSession = useCallback(
-    async (start: number) => {
-      for (let i = start; i <= SHOT_COUNT; i++) {
+    async (start: number, totalShots: number) => {
+      for (let i = start; i <= totalShots; i++) {
         if (cancelledRef.current) return;
         setShot(i);
 
@@ -215,12 +216,12 @@ export default function CapturePage() {
 
     if (!prepared) return;
     const start = data.session.photoCount + 1;
-    if (start > SHOT_COUNT) {
+    if (start > targetShotCount) {
       navigateToReview();
       return;
     }
     startedRef.current = true;
-    void runSession(start);
+    void runSession(start, targetShotCount);
   }, [
     data,
     cameraActive,
@@ -231,6 +232,7 @@ export default function CapturePage() {
     prepared,
     runRetake,
     runSession,
+    targetShotCount,
     router,
     navigateToReview,
   ]);
@@ -259,10 +261,10 @@ export default function CapturePage() {
         <span className="font-display text-xl uppercase tracking-tight lg:text-2xl">
           {retakeMode
             ? `FOTO ULANG #${retakeShot ?? "?"}`
-            : copy.kiosk.capture.shot(shot, SHOT_COUNT)}
+            : copy.kiosk.capture.shot(shot, targetShotCount)}
         </span>
         <div className="flex items-center gap-2">
-          {Array.from({ length: SHOT_COUNT }, (_, i) => {
+          {Array.from({ length: targetShotCount }, (_, i) => {
             const isRetakeShot = retakeMode && i + 1 === retakeShot;
             const filled =
               !isRetakeShot &&

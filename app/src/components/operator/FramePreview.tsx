@@ -24,7 +24,6 @@ interface DragState {
   angleOffset?: number;
 }
 
-const MIN_SIDE_RATIO = 0.05; // 5% sisi terpendek (§6.3.1)
 const RESIZE_HANDLES: { handle: ResizeHandle; position: string; cursor: string }[] = [
   { handle: "nw", position: "-left-1.5 -top-1.5", cursor: "cursor-nwse-resize" },
   { handle: "n", position: "left-1/2 -top-1.5 -translate-x-1/2", cursor: "cursor-ns-resize" },
@@ -59,7 +58,7 @@ export function FramePreview({ imageUrl, width, height, slots, editable, onChang
     width > 0 && height > 0
       ? Math.min(bounds.width / width, bounds.height / height)
       : 0;
-  const minSide = Math.ceil(MIN_SIDE_RATIO * Math.min(width, height));
+  const minSide = 20;
 
   const clamp = (slot: Slot): Slot => {
     const w = Math.round(Math.max(minSide, Math.min(slot.w, width)));
@@ -138,7 +137,7 @@ export function FramePreview({ imageUrl, width, height, slots, editable, onChang
       let degrees = Math.max(-20, Math.min(20, pointerAngle + (currentDrag.angleOffset ?? 0)));
       if (Math.abs(degrees) <= 1.5) degrees = 0;
       degrees = Math.round(degrees * 10) / 10;
-      updated = { ...origin, rotation: degrees };
+      updated = clamp({ ...origin, rotation: degrees });
       setRotationBadge({
         x: e.clientX - rect.left,
         y: e.clientY - rect.top,

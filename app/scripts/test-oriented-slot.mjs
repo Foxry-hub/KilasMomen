@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   isAxisAlignedBounds,
+  isSlotWithinCanvasTolerance,
   orientedSlotBounds,
   orientedSlotRotation,
 } from "../src/features/frames/oriented-slot.mjs";
@@ -85,4 +86,14 @@ test("axis-aligned bounds cover the complete pixel extent", () => {
   const pixels = new Int32Array([7 * imageWidth + 4, 7 * imageWidth + 9, 10 * imageWidth + 4, 10 * imageWidth + 9]);
   const bounds = orientedSlotBounds(pixels, pixels.length, imageWidth, 0);
   assert.deepEqual(bounds, { x: 4, y: 7, w: 6, h: 4, rotation: 0 });
+});
+
+test("canvas validation allows up to half of a rotated slot outside", () => {
+  assert.equal(isSlotWithinCanvasTolerance({ x: 0, y: 0, w: 20, h: 20 }, 100, 100), true);
+  assert.equal(isSlotWithinCanvasTolerance({ x: -10, y: 0, w: 20, h: 20 }, 100, 100), true);
+  assert.equal(isSlotWithinCanvasTolerance({ x: -11, y: 0, w: 20, h: 20 }, 100, 100), false);
+  assert.equal(
+    isSlotWithinCanvasTolerance({ x: -10, y: 20, w: 20, h: 20, rotation: 20 }, 100, 100),
+    true
+  );
 });

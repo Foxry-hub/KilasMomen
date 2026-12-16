@@ -37,6 +37,7 @@ export interface QueueItem {
   sessionId: string | null;
   frameId: string | null;
   frameName: string | null;
+  slotCount: number | null;
   photoCount: number;
   hasFinal: boolean;
   softCopyAvailable: boolean;
