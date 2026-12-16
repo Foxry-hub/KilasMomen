@@ -58,6 +58,7 @@ export interface FrameRow {
   id: string;
   name: string;
   category: string;
+  frameType: "STRIP" | "KORAN";
   isRecommended: boolean;
   slotCount: number;
   slots: Slot[];
@@ -83,6 +84,7 @@ export function serializeFrame(frame: Frame): FrameRow {
     id: frame.id,
     name: frame.name,
     category: frame.category,
+    frameType: frame.frameType === "KORAN" ? "KORAN" : "STRIP",
     isRecommended: frame.isRecommended,
     slotCount: frame.slotCount,
     slots: config?.slots ?? [],
@@ -105,6 +107,7 @@ export interface CreateFrameInput {
   file: Buffer;
   name: string;
   category: FrameCategory;
+  frameType: "STRIP" | "KORAN";
   isRecommended: boolean;
   /** Slot/profil yang disesuaikan operator (opsional; divalidasi terhadap hasil analisis). */
   slots?: Slot[];
@@ -121,7 +124,11 @@ function targetSlotsForCategory(category: FrameCategory, requested?: number): nu
 
 export function normalizeFrameSlots(slots: Slot[], width: number, height: number): Slot[] {
   return slots.map((slot) => {
-    if (!slot || ![slot.x, slot.y, slot.w, slot.h].every(Number.isFinite)) {
+    if (
+      !slot ||
+      ![slot.x, slot.y, slot.w, slot.h, slot.rotation ?? 0].every(Number.isFinite) ||
+      Math.abs(slot.rotation ?? 0) > 20
+    ) {
       throw new FrameError("SLOT_INVALID", "Koordinat slot tidak valid");
     }
 
@@ -132,8 +139,23 @@ export function normalizeFrameSlots(slots: Slot[], width: number, height: number
       y: Math.max(0, Math.min(height - h, Math.round(slot.y))),
       w,
       h,
+      rotation: Number((slot.rotation ?? 0).toFixed(1)),
     };
   });
+}
+
+export function isSlotInsideCanvas(slot: Slot, width: number, height: number): boolean {
+  const radians = ((slot.rotation ?? 0) * Math.PI) / 180;
+  const halfWidth = (Math.abs(Math.cos(radians)) * slot.w + Math.abs(Math.sin(radians)) * slot.h) / 2;
+  const halfHeight = (Math.abs(Math.sin(radians)) * slot.w + Math.abs(Math.cos(radians)) * slot.h) / 2;
+  const centerX = slot.x + slot.w / 2;
+  const centerY = slot.y + slot.h / 2;
+  return (
+    centerX - halfWidth >= 0 &&
+    centerY - halfHeight >= 0 &&
+    centerX + halfWidth <= width &&
+    centerY + halfHeight <= height
+  );
 }
 
 function sanitizeName(name: string): string {
@@ -188,9 +210,7 @@ export async function createFrame(input: CreateFrameInput): Promise<Frame> {
   const shortSide = Math.min(result.width, result.height);
   const minSlotSide = 0.05 * shortSide;
   for (const s of slots) {
-    const outOfBounds =
-      s.x < 0 || s.y < 0 || s.x + s.w > result.width || s.y + s.h > result.height;
-    if (outOfBounds || s.w < minSlotSide || s.h < minSlotSide) {
+    if (!isSlotInsideCanvas(s, result.width, result.height) || s.w < minSlotSide || s.h < minSlotSide) {
       throw new FrameError("SLOT_INVALID", "Ada slot di luar kanvas atau terlalu kecil");
     }
   }
@@ -223,6 +243,7 @@ export async function createFrame(input: CreateFrameInput): Promise<Frame> {
         id,
         name: sanitizeName(input.name),
         category: input.category,
+        frameType: input.frameType,
         isRecommended: input.isRecommended,
         slotCount,
         slotsConfig: serializeSlotsConfig(config),

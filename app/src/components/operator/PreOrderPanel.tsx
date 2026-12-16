@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import type { FrameRow } from "@/lib/operator-types";
+import type { PackagePriceRow } from "@/lib/package-prices";
+import { buildPreOrderPackageOptions } from "@/lib/pre-order-packages";
 import { apiJson, rupiah } from "./utils";
 
 interface PreOrderRow {
@@ -10,6 +12,7 @@ interface PreOrderRow {
   poCode: string;
   customerName: string;
   packageType: "STRIP" | "KORAN";
+  packageLabel: string;
   price: number;
   frameType: "EXCLUSIVE" | "REGULAR";
   status: "WAITING" | "ACTIVE" | "COMPLETED";
@@ -18,14 +21,19 @@ interface PreOrderRow {
 
 export function PreOrderPanel() {
   const [items, setItems] = useState<PreOrderRow[]>([]);
+  const [packagePrices, setPackagePrices] = useState<PackagePriceRow[]>([]);
   const [customerName, setCustomerName] = useState("");
-  const [packageType, setPackageType] = useState<"STRIP" | "KORAN">("STRIP");
-  const [price, setPrice] = useState("");
-  const [frameType, setFrameType] = useState<"EXCLUSIVE" | "REGULAR">("EXCLUSIVE");
+  const [packageOptionId, setPackageOptionId] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const packageOptions = useMemo(
+    () => buildPreOrderPackageOptions(packagePrices),
+    [packagePrices]
+  );
+  const selectedPackage =
+    packageOptions.find((option) => option.id === packageOptionId) ?? packageOptions[0];
 
   const reload = useCallback(async () => {
     const { ok, data } = await apiJson<{ items: PreOrderRow[] }>("/api/operator/pre-orders");
@@ -37,16 +45,20 @@ export function PreOrderPanel() {
     }
   }, []);
 
-  useEffect(() => {
-    apiJson<{ items: PreOrderRow[] }>("/api/operator/pre-orders").then(({ ok, data }) => {
-      if (ok) {
-        setItems(data.items);
-        setError(null);
-      } else {
-        setError((data as { error?: string }).error ?? "Gagal memuat daftar PO");
-      }
-    });
+  const loadPackagePrices = useCallback(async () => {
+    const { ok, data } = await apiJson<{ packagePrices: PackagePriceRow[] }>(
+      "/api/operator/settings"
+    );
+    if (ok) {
+      setPackagePrices(data.packagePrices ?? []);
+      setPackageOptionId((current) => current || `${data.packagePrices?.[0]?.id ?? ""}:OWN`);
+    }
   }, []);
+
+  useEffect(() => {
+    void reload();
+    void loadPackagePrices();
+  }, [loadPackagePrices, reload]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLocaleLowerCase();
@@ -63,16 +75,19 @@ export function PreOrderPanel() {
     setError(null);
     const form = new FormData();
     form.append("customerName", customerName);
-    form.append("packageType", packageType);
-    form.append("price", price);
-    form.append("frameType", frameType);
+    if (!selectedPackage) {
+      setError("Belum ada paket harga. Atur paket terlebih dahulu.");
+      setBusy(false);
+      return;
+    }
+    form.append("packagePriceId", selectedPackage.packagePriceId);
+    form.append("designType", selectedPackage.designType);
     files.forEach((file) => form.append("frames", file));
     try {
       const response = await fetch("/api/operator/pre-orders", { method: "POST", body: form });
       const result = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Gagal membuat sesi PO");
       setCustomerName("");
-      setPrice("");
       setFiles([]);
       setError(null);
       await reload();
@@ -110,46 +125,46 @@ export function PreOrderPanel() {
             <input className="border-2 border-ink px-2 py-1.5" maxLength={60} value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-display uppercase">Paket</span>
-            <select className="border-2 border-ink px-2 py-1.5" value={packageType} onChange={(e) => setPackageType(e.target.value as "STRIP" | "KORAN")}>
-              <option value="STRIP">STRIP · 4R (2x6)</option>
-              <option value="KORAN">KORAN · A4</option>
+            <span className="font-display uppercase">Paket &amp; opsi desain</span>
+            <select
+              className="border-2 border-ink px-2 py-1.5"
+              value={selectedPackage?.id ?? ""}
+              onChange={(event) => setPackageOptionId(event.target.value)}
+            >
+              {packageOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="font-display uppercase">Sudah dibayar (Rp)</span>
-            <input className="border-2 border-ink px-2 py-1.5" type="number" min="1" step="1" value={price} onChange={(e) => setPrice(e.target.value)} />
+            <input
+              className="border-2 border-ink bg-paper px-2 py-1.5"
+              type="text"
+              value={selectedPackage ? rupiah(selectedPackage.price) : ""}
+              readOnly
+            />
           </label>
+          <div className="flex items-center">
+            <span className="border-2 border-ink bg-brand-green px-2 py-1 font-display text-xs uppercase">
+              FRAME: EXCLUSIVE (OTOMATIS)
+            </span>
+          </div>
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-display uppercase">Frame</span>
-            <select
+            <span className="font-display uppercase">PNG frame khusus</span>
+            <input
               className="border-2 border-ink px-2 py-1.5"
-              value={frameType}
-              onChange={(e) => {
-                const next = e.target.value as "EXCLUSIVE" | "REGULAR";
-                setFrameType(next);
-                if (next === "REGULAR") setFiles([]);
-              }}
-            >
-              <option value="EXCLUSIVE">EXCLUSIVE</option>
-              <option value="REGULAR">REGULAR</option>
-            </select>
+              type="file"
+              accept="image/png"
+              multiple
+              onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+            />
           </label>
-          {frameType === "EXCLUSIVE" && (
-            <label className="flex flex-col gap-1 text-xs">
-              <span className="font-display uppercase">PNG frame khusus</span>
-              <input
-                className="border-2 border-ink px-2 py-1.5"
-                type="file"
-                accept="image/png"
-                multiple
-                onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-              />
-            </label>
-          )}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button size="sm" variant="success" disabled={busy} onClick={create}>
+          <Button size="sm" variant="success" disabled={busy || !selectedPackage} onClick={create}>
             Simpan PO
           </Button>
           {files.length > 0 && <span className="text-xs">{files.length} frame dipilih</span>}
@@ -174,7 +189,8 @@ export function PreOrderPanel() {
             <header className="flex flex-wrap items-start gap-2">
               <div className="mr-auto">
                 <h3 className="font-display uppercase">{item.poCode} — {item.customerName}</h3>
-                <p className="font-mono text-xs">{item.packageType} · {item.frameType} · {rupiah(item.price)}</p>
+                <p className="text-xs">{item.packageLabel}</p>
+                <p className="font-mono text-xs">{item.packageType} · FRAME: {item.frameType} · {rupiah(item.price)}</p>
               </div>
               <span className={`border-2 border-ink px-2 py-1 font-display text-xs ${item.status === "ACTIVE" ? "bg-brand-green" : item.status === "COMPLETED" ? "bg-paper" : "bg-brand-yellow"}`}>
                 {item.status}

@@ -30,7 +30,8 @@ export default function PaymentPage() {
 
   const { config } = useConfig();
   const [ended, setEnded] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selectedFrameType, setSelectedFrameType] = useState<"STRIP" | "KORAN" | null>(null);
+  const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [touchAt, setTouchAt] = useState(() => Date.now());
@@ -45,7 +46,12 @@ export default function PaymentPage() {
 
   useHeartbeat("PAYMENT");
 
-  const stage: "PACKAGE" | "WAITING" = data && data.totalAmount > 0 ? "WAITING" : "PACKAGE";
+  const stage: "SIZE" | "PACKAGE" | "WAITING" =
+    data && data.totalAmount > 0
+      ? "WAITING"
+      : selectedFrameType
+        ? "PACKAGE"
+        : "SIZE";
   const remainingMs = useDeadline(data?.expiresAt ?? null, data?.serverTime ?? null);
   const idleSec = config?.idleCancelSec ?? 90;
 
@@ -56,7 +62,7 @@ export default function PaymentPage() {
 
   /* Idle 90 detik — hanya di tahap (a) Pilih Paket (§7.3). */
   useEffect(() => {
-    if (stage !== "PACKAGE" || ended) return;
+    if (stage === "WAITING" || ended) return;
     const timer = setInterval(() => {
       const left = touchAt + idleSec * 1000 - Date.now();
       setIdleLeft(Math.max(0, Math.ceil(left / 1000)));
@@ -75,19 +81,24 @@ export default function PaymentPage() {
   }, [stage, ended, touchAt, idleSec, transactionId, goSplash]);
 
   const waitForPayment = useCallback(async () => {
-    if (selected == null || submitting) return;
+    const packageId = selectedPackageId;
+    const frameType = selectedFrameType;
+    if (!packageId || !frameType || submitting) return;
     setSubmitting(true);
     const res = await kioskJson(`/api/kiosk/transactions/${transactionId}/package`, {
       method: "PATCH",
-      body: { strips: selected },
+      body: { frameType, packagePriceId: packageId },
     });
     setSubmitting(false);
     if (!res.ok) setNotice(res.error ?? copy.errors.generic);
     else setNotice(null);
-  }, [selected, submitting, transactionId]);
+  }, [selectedFrameType, selectedPackageId, submitting, transactionId]);
 
-  const packages = config?.packages ?? [];
-  const idleWarning = stage === "PACKAGE" && idleLeft > 0 && idleLeft <= 15;
+  const packages = (config?.packages ?? []).filter((pkg) => pkg.frameType === selectedFrameType);
+  const selectedPackage =
+    packages.find((pkg) => pkg.id === selectedPackageId) ??
+    config?.packages.find((pkg) => pkg.id === data?.packagePriceId);
+  const idleWarning = stage !== "WAITING" && idleLeft > 0 && idleLeft <= 15;
   const busy = useMemo(() => connection === "offline", [connection]);
 
   return (
@@ -101,7 +112,7 @@ export default function PaymentPage() {
             {copy.brand.name}
           </span>
           <h1 className="font-display text-2xl uppercase tracking-tight lg:text-3xl">
-            {stage === "PACKAGE" ? copy.kiosk.package.title : copy.kiosk.payment.title}
+            {stage === "WAITING" ? copy.kiosk.payment.title : stage === "SIZE" ? "PILIH TIPE FRAME" : copy.kiosk.package.title}
           </h1>
         </div>
         {data?.code && (
@@ -110,35 +121,65 @@ export default function PaymentPage() {
       </header>
 
       <main className="scrollbar-hidden min-h-0 flex-1 overflow-y-auto p-4 lg:p-8">
-        {stage === "PACKAGE" ? (
+        {stage === "SIZE" ? (
+          <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-6 md:grid-cols-2">
+            {([
+              ["STRIP", "STRIP (2x6)", "Strip memanjang klasik (2 strip per lembar 4R)."],
+              ["KORAN", "KORAN (4R FULL)", "Cetak satu halaman penuh bergaya koran/poster."],
+            ] as const).map(([type, title, description]) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => {
+                  setSelectedFrameType(type);
+                  setSelectedPackageId(null);
+                }}
+                className="flex min-h-64 flex-col items-center justify-center gap-4 border-4 border-ink bg-white p-8 text-center shadow-brut-lg active:translate-x-1 active:translate-y-1 active:shadow-none"
+              >
+                <span className="font-display text-4xl uppercase">{title}</span>
+                <span className="text-sm">{description}</span>
+              </button>
+            ))}
+          </div>
+        ) : stage === "PACKAGE" ? (
           <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
             <p className="font-sans text-base text-ink/70 lg:text-lg">
-              {copy.kiosk.package.perPackage}
+              Pilih paket {selectedFrameType}.
             </p>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
               {packages.map((pkg) => {
-                const isActive = selected === pkg.strips;
+                const isActive = selectedPackageId === pkg.id;
                 return (
                   <button
-                    key={pkg.strips}
+                    key={pkg.id}
                     type="button"
-                    onClick={() => setSelected(pkg.strips)}
+                    onClick={() => setSelectedPackageId(pkg.id)}
                     className={[
                       "flex flex-col items-center gap-3 border-4 border-ink p-6 shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none",
                       isActive ? "bg-brand-yellow" : "bg-white",
                     ].join(" ")}
                   >
                     <span className="font-display text-4xl uppercase leading-none">
-                      {copy.kiosk.package.strips(pkg.strips)}
+                      {pkg.name}
                     </span>
-                    <span className="font-mono text-2xl font-bold">{rupiah(pkg.price)}</span>
+                    <span className="font-mono text-2xl font-bold">{rupiah(pkg.priceOTS)}</span>
                     <span className="text-xs uppercase tracking-wide text-ink/60">
-                      Cetakan 4R + Soft Copy
+                      {pkg.printQuota}
                     </span>
                   </button>
                 );
               })}
+              {!config && (
+                <p className="col-span-full text-center font-display uppercase text-ink/60">
+                  Memuat paket...
+                </p>
+              )}
+              {config && packages.length === 0 && (
+                <p className="col-span-full text-center font-display uppercase text-ink/60">
+                  Paket untuk tipe ini belum tersedia. Hubungi operator.
+                </p>
+              )}
             </div>
           </div>
         ) : (
@@ -146,11 +187,15 @@ export default function PaymentPage() {
             <div className="w-full border-4 border-ink bg-white p-6 shadow-brut-lg">
               <div className="flex items-center justify-between border-b-4 border-ink pb-3">
                 <span className="font-display text-xl uppercase">
-                  {copy.kiosk.package.strips(data?.packageStripsCount ?? 1)}
+                  {selectedPackage?.name ??
+                    (data?.frameType === "KORAN" ? "KORAN (4R FULL)" : "STRIP (2x6)")}
                 </span>
                 <span className="font-mono text-2xl font-bold">
                   {rupiah(data?.totalAmount ?? 0)}
                 </span>
+                {selectedPackage?.printQuota && (
+                  <p className="mt-2 text-sm text-ink/70">{selectedPackage.printQuota}</p>
+                )}
               </div>
 
               <div className="mt-5 flex flex-col items-center gap-4">
@@ -194,14 +239,26 @@ export default function PaymentPage() {
       </main>
 
       <footer className="shrink-0 border-t-4 border-ink bg-white p-4 lg:p-5">
-        {stage === "PACKAGE" ? (
+        {stage !== "WAITING" ? (
           <div className="mx-auto flex w-full max-w-5xl items-center gap-4">
             <span className="hidden font-mono text-lg font-bold lg:block">
               {copy.kiosk.payment.remaining} {mmss(idleLeft * 1000)}
             </span>
+            {stage === "PACKAGE" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedFrameType(null);
+                  setSelectedPackageId(null);
+                }}
+                className="border-4 border-ink bg-white px-5 py-5 font-display uppercase shadow-brut"
+              >
+                Kembali
+              </button>
+            )}
             <button
               type="button"
-              disabled={selected == null || submitting}
+              disabled={stage !== "PACKAGE" || !selectedPackageId || submitting}
               onClick={waitForPayment}
               className="w-full border-4 border-ink bg-brand-green py-5 font-display text-2xl uppercase shadow-brut-lg transition-transform duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:disabled-stripes disabled:cursor-not-allowed lg:text-3xl"
             >

@@ -8,19 +8,19 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   if (guard) return guard;
 
   const { id } = await ctx.params;
-  let body: { strips?: unknown } = {};
+  let body: { frameType?: unknown; packagePriceId?: unknown } = {};
   try {
-    body = (await request.json()) as { strips?: unknown };
+    body = (await request.json()) as { frameType?: unknown; packagePriceId?: unknown };
   } catch {
     return badRequest("Body tidak valid");
   }
 
-  const strips = Number(body.strips);
-  if (!Number.isInteger(strips) || strips < 1 || strips > 10) {
-    return badRequest("Paket tidak valid");
-  }
+  if (
+    (body.frameType !== "STRIP" && body.frameType !== "KORAN") ||
+    typeof body.packagePriceId !== "string"
+  ) return badRequest("Paket tidak valid");
 
-  const result = await setPackage(id, strips);
+  const result = await setPackage(id, body.frameType, body.packagePriceId);
   if (!result.ok) return fromService(result);
   return NextResponse.json(toStatusPayload(result.data));
 }

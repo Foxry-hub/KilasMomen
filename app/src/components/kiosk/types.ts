@@ -8,6 +8,7 @@ export interface KioskSlot {
   y: number;
   w: number;
   h: number;
+  rotation?: number;
 }
 
 export interface KioskPrintProfile {
@@ -28,6 +29,7 @@ export interface KioskFrameView {
   id: string;
   name: string;
   category: string;
+  frameType: "STRIP" | "KORAN";
   slotCount: number;
   canvasWidth: number;
   canvasHeight: number;
@@ -54,6 +56,8 @@ export interface KioskStatusView {
   status: string;
   totalAmount: number;
   packageStripsCount: number;
+  frameType: "STRIP" | "KORAN";
+  packagePriceId: string | null;
   paymentMethod: string | null;
   orderType: string;
   preOrder: {
@@ -78,7 +82,13 @@ export interface KioskConfig {
   paymentTimeoutSec: number;
   activePaper: string;
   filterByActivePaper: boolean;
-  packages: { strips: number; price: number }[];
+  packages: {
+    id: string;
+    frameType: "STRIP" | "KORAN";
+    name: string;
+    printQuota: string;
+    priceOTS: number;
+  }[];
   splashVideoUrl: string | null;
   qrisImageUrl: string | null;
   serverTime: string;

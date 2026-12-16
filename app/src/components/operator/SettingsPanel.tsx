@@ -4,12 +4,10 @@ import { useEffect, useState } from "react";
 import { copy } from "@/lib/copy.id";
 import { Button } from "@/components/ui/Button";
 import { PAPER_PRESETS } from "@/features/frames/frame.config";
+import type { PackagePriceRow, PackageFrameType } from "@/lib/package-prices";
 import { apiJson } from "./utils";
 
-interface PackageRow {
-  strips: number;
-  price: number;
-}
+type EditablePackagePrice = Omit<PackagePriceRow, "id"> & { id?: string };
 
 function Field({
   label,
@@ -47,23 +45,21 @@ const PAPERS = Object.keys(PAPER_PRESETS);
 /** Menu Setting Operator (§6.5). */
 export function SettingsPanel() {
   const [settings, setSettings] = useState<Record<string, string>>({});
-  const [packages, setPackages] = useState<PackageRow[]>([]);
+  const [packagePrices, setPackagePrices] = useState<EditablePackagePrice[]>([]);
   const [pin, setPin] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    const { ok, data } = await apiJson<{ settings: Record<string, string> }>(
+    const { ok, data } = await apiJson<{
+      settings: Record<string, string>;
+      packagePrices: PackagePriceRow[];
+    }>(
       "/api/operator/settings"
     );
     if (!ok) return;
     setSettings(data.settings ?? {});
-    try {
-      const parsed = JSON.parse(data.settings?.["pricing.packages"] ?? "[]");
-      if (Array.isArray(parsed)) setPackages(parsed);
-    } catch {
-      setPackages([]);
-    }
+    setPackagePrices(data.packagePrices ?? []);
   };
 
   useEffect(() => {
@@ -72,6 +68,46 @@ export function SettingsPanel() {
 
   const set = (key: string, value: string) =>
     setSettings((s) => ({ ...s, [key]: value }));
+
+  const updatePackage = (
+    frameType: PackageFrameType,
+    index: number,
+    field: keyof Omit<PackagePriceRow, "id" | "frameType">,
+    value: string | number
+  ) => {
+    setPackagePrices((rows) => {
+      let currentIndex = 0;
+      return rows.map((row) => {
+        if (row.frameType !== frameType) return row;
+        if (currentIndex++ !== index) return row;
+        return { ...row, [field]: value };
+      });
+    });
+  };
+
+  const removePackage = (frameType: PackageFrameType, index: number) => {
+    setPackagePrices((rows) => {
+      let currentIndex = 0;
+      return rows.filter((row) => {
+        if (row.frameType !== frameType) return true;
+        return currentIndex++ !== index;
+      });
+    });
+  };
+
+  const addPackage = (frameType: PackageFrameType) => {
+    setPackagePrices((rows) => [
+      ...rows,
+      {
+        frameType,
+        name: "",
+        printQuota: "",
+        priceOTS: frameType === "STRIP" ? 25_000 : 50_000,
+        pricePOCustomOwn: frameType === "STRIP" ? 20_000 : 45_000,
+        pricePOCustomTeam: frameType === "STRIP" ? 25_000 : 55_000,
+      },
+    ]);
+  };
 
   const flash = (message: string) => {
     setNotice(message);
@@ -95,7 +131,7 @@ export function SettingsPanel() {
         "event.gapHours": settings["event.gapHours"] ?? "4",
         "event.autoCloseAt": settings["event.autoCloseAt"] ?? "",
       },
-      packages,
+      packagePrices,
     };
     if (pin.trim()) body.pin = pin.trim();
     const { ok, data } = await apiJson("/api/operator/settings", { method: "PUT", body });
@@ -154,7 +190,7 @@ export function SettingsPanel() {
       <div className="flex items-center justify-between">
         <h2 className="font-display text-xl uppercase">{copy.operator.settings.title}</h2>
         <Button size="sm" variant="success" disabled={busy} onClick={save}>
-          {copy.common.save}
+          SIMPAN PENGATURAN
         </Button>
       </div>
 
@@ -163,57 +199,69 @@ export function SettingsPanel() {
       )}
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
-        <Group title={copy.operator.settings.pricing}>
-          {packages.map((p, i) => (
-            <div key={i} className="flex items-end gap-2 text-xs">
-              <Field label="Strip">
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  className={`${inputClass} w-16`}
-                  value={p.strips}
-                  onChange={(e) =>
-                    setPackages((rows) =>
-                      rows.map((r, j) =>
-                        j === i ? { ...r, strips: Number(e.target.value) } : r
-                      )
-                    )
-                  }
-                />
-              </Field>
-              <Field label="Harga (Rp)">
-                <input
-                  type="number"
-                  min={1}
-                  className={`${inputClass} w-28`}
-                  value={p.price}
-                  onChange={(e) =>
-                    setPackages((rows) =>
-                      rows.map((r, j) =>
-                        j === i ? { ...r, price: Number(e.target.value) } : r
-                      )
-                    )
-                  }
-                />
-              </Field>
-              <Button
-                size="xs"
-                variant="danger"
-                onClick={() => setPackages((rows) => rows.filter((_, j) => j !== i))}
-              >
-                {copy.common.delete}
+        {(["STRIP", "KORAN"] as const).map((frameType) => {
+          const rows = packagePrices.filter((row) => row.frameType === frameType);
+          const title = frameType === "STRIP" ? "TIPE: STRIP (2x6)" : "TIPE: KORAN (4R FULL)";
+          return (
+            <Group key={frameType} title={title}>
+              {rows.map((row, index) => (
+                <div
+                  key={row.id ?? `${frameType}-${index}`}
+                  className="grid gap-2 border-2 border-ink bg-paper p-2 text-xs md:grid-cols-2 xl:grid-cols-3"
+                >
+                  <Field label="Nama Paket">
+                    <input
+                      className={inputClass}
+                      value={row.name}
+                      onChange={(event) =>
+                        updatePackage(frameType, index, "name", event.target.value)
+                      }
+                    />
+                  </Field>
+                  <Field label="Jatah Cetak">
+                    <input
+                      className={inputClass}
+                      value={row.printQuota}
+                      onChange={(event) =>
+                        updatePackage(frameType, index, "printQuota", event.target.value)
+                      }
+                    />
+                  </Field>
+                  {([
+                    ["priceOTS", "Harga OTS"],
+                    ["pricePOCustomOwn", "PO Desain Sendiri"],
+                    ["pricePOCustomTeam", "PO Request Desain Tim"],
+                  ] as const).map(([field, label]) => (
+                    <Field key={field} label={`${label} (Rp)`}>
+                      <input
+                        type="number"
+                        min={1}
+                        step={1}
+                        className={inputClass}
+                        value={row[field]}
+                        onChange={(event) =>
+                          updatePackage(frameType, index, field, Number(event.target.value))
+                        }
+                      />
+                    </Field>
+                  ))}
+                  <div className="flex items-end">
+                    <Button
+                      size="xs"
+                      variant="danger"
+                      onClick={() => removePackage(frameType, index)}
+                    >
+                      HAPUS
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              <Button size="xs" variant="secondary" onClick={() => addPackage(frameType)}>
+                + TAMBAH PAKET BARU
               </Button>
-            </div>
-          ))}
-          <Button
-            size="xs"
-            variant="secondary"
-            onClick={() => setPackages((rows) => [...rows, { strips: 1, price: 10000 }])}
-          >
-            Tambah Paket
-          </Button>
-        </Group>
+            </Group>
+          );
+        })}
 
         <Group title={copy.operator.settings.payment}>
           <Field label="Gambar QRIS" hint="PNG/JPG maks 2 MB">

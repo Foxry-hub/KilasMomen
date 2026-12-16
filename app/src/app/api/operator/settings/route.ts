@@ -6,6 +6,8 @@ import { hashPin } from "@/lib/auth";
 import { normalizePhone } from "@/lib/session-output";
 import { isKnownPaper } from "@/features/frames/frame.config";
 import type { PackageOption } from "@/lib/constants";
+import { getPackagePrices, type PackageFrameType } from "@/lib/package-prices";
+import { prisma } from "@/lib/prisma";
 
 /** Kunci yang boleh diubah operator lewat UI (§6.5). */
 const EDITABLE_KEYS = new Set<string>([
@@ -35,9 +37,10 @@ export async function GET() {
   if (guard) return guard;
 
   const settings = await getSettings();
+  const packagePrices = await getPackagePrices();
   // PIN tidak pernah dikirim ke klien.
   delete settings[SETTING_KEYS.OPERATOR_PIN_HASH];
-  return NextResponse.json({ settings });
+  return NextResponse.json({ settings, packagePrices });
 }
 
 export async function PUT(request: Request) {
@@ -47,6 +50,7 @@ export async function PUT(request: Request) {
   const body = (await request.json().catch(() => ({}))) as {
     settings?: Record<string, unknown>;
     packages?: unknown;
+    packagePrices?: unknown;
     pin?: unknown;
   };
 
@@ -117,15 +121,93 @@ export async function PUT(request: Request) {
     updates[SETTING_KEYS.PRICING_PACKAGES] = JSON.stringify(cleaned);
   }
 
+  let packagePrices: {
+    id?: string;
+    frameType: PackageFrameType;
+    name: string;
+    printQuota: string;
+    priceOTS: number;
+    pricePOCustomOwn: number;
+    pricePOCustomTeam: number;
+  }[] | undefined;
+  if (body.packagePrices !== undefined) {
+    if (!Array.isArray(body.packagePrices)) return badRequest("Daftar harga paket tidak valid");
+    packagePrices = [];
+    const ids = new Set<string>();
+    const names = new Set<string>();
+    const frameTypes = new Set<string>();
+
+    for (const raw of body.packagePrices) {
+      if (!raw || typeof raw !== "object") return badRequest("Data harga paket tidak valid");
+      const item = raw as Record<string, unknown>;
+      const frameType = item.frameType;
+      const name = typeof item.name === "string" ? item.name.trim() : "";
+      const printQuota = typeof item.printQuota === "string" ? item.printQuota.trim() : "";
+      const prices = [item.priceOTS, item.pricePOCustomOwn, item.pricePOCustomTeam].map(Number);
+      if (frameType !== "STRIP" && frameType !== "KORAN") {
+        return badRequest("Tipe frame paket tidak valid");
+      }
+      if (!name || name.length > 100 || !printQuota || printQuota.length > 200) {
+        return badRequest("Nama paket dan jatah cetak wajib diisi");
+      }
+      if (prices.some((price) => !Number.isSafeInteger(price) || price <= 0)) {
+        return badRequest("Harga paket harus bilangan bulat lebih dari 0");
+      }
+      const id = typeof item.id === "string" && item.id ? item.id : undefined;
+      if (id && ids.has(id)) return badRequest("ID paket duplikat");
+      const nameKey = `${frameType}:${name.toLocaleLowerCase()}`;
+      if (names.has(nameKey)) return badRequest("Nama paket harus unik per tipe frame");
+      ids.add(id ?? `new-${packagePrices.length}`);
+      names.add(nameKey);
+      frameTypes.add(frameType);
+      packagePrices.push({
+        ...(id ? { id } : {}),
+        frameType,
+        name,
+        printQuota,
+        priceOTS: prices[0],
+        pricePOCustomOwn: prices[1],
+        pricePOCustomTeam: prices[2],
+      });
+    }
+
+    if (!frameTypes.has("STRIP") || !frameTypes.has("KORAN")) {
+      return badRequest("Minimal satu paket STRIP dan satu paket KORAN");
+    }
+  }
+
   if (body.pin !== undefined) {
     const pin = String(body.pin);
     if (!/^\d{4,6}$/.test(pin)) return badRequest("PIN harus 4–6 digit angka");
     updates[SETTING_KEYS.OPERATOR_PIN_HASH] = hashPin(pin);
   }
 
-  if (Object.keys(updates).length === 0) return badRequest("Tidak ada perubahan");
+  if (Object.keys(updates).length === 0 && packagePrices === undefined) {
+    return badRequest("Tidak ada perubahan");
+  }
 
-  await setSettings(updates);
+  if (packagePrices) {
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.packagePrice.findMany({ select: { id: true } });
+      const existingIds = new Set(existing.map((row) => row.id));
+      const savedIds: string[] = [];
+
+      for (const item of packagePrices) {
+        const { id, ...data } = item;
+        const row =
+          id && existingIds.has(id)
+            ? await tx.packagePrice.update({ where: { id }, data })
+            : await tx.packagePrice.create({ data });
+        savedIds.push(row.id);
+      }
+
+      await tx.packagePrice.deleteMany({
+        where: { id: { notIn: savedIds } },
+      });
+    });
+  }
+
+  if (Object.keys(updates).length > 0) await setSettings(updates);
 
   // Notify kiosk and operator if camera settings changed (§6.3).
   const cameraKeys = [

@@ -59,6 +59,17 @@ export const FRAME_CATEGORY = {
 export type FrameCategory = (typeof FRAME_CATEGORY)[keyof typeof FRAME_CATEGORY];
 export const frameCategorySchema = z.enum(["TWO", "THREE", "MANY"]);
 
+export const FRAME_TYPE = { STRIP: "STRIP", KORAN: "KORAN" } as const;
+export type FrameType = (typeof FRAME_TYPE)[keyof typeof FRAME_TYPE];
+export const frameTypeSchema = z.enum(["STRIP", "KORAN"]);
+
+export function categoryForSlotCount(slotCount: number): FrameCategory | null {
+  if (slotCount === 2) return FRAME_CATEGORY.TWO;
+  if (slotCount === 3) return FRAME_CATEGORY.THREE;
+  if (slotCount >= 4 && slotCount <= 6) return FRAME_CATEGORY.MANY;
+  return null;
+}
+
 /** Filter katalog kios: ALL + kategori. */
 export const FRAME_FILTER = {
   ALL: "ALL",

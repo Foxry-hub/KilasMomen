@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { badRequest, requireOperator } from "@/lib/operator-api";
 import { prisma } from "@/lib/prisma";
-import { frameCategorySchema, type FrameCategory } from "@/lib/constants";
+import { categoryForSlotCount, frameTypeSchema } from "@/lib/constants";
 import { FrameError, type PrintProfileConfig, type Slot } from "@/features/frames/analyze";
 import { createFrame, serializeFrame } from "@/features/frames/frame-service";
 
@@ -31,8 +31,11 @@ export async function POST(request: Request) {
   const file = form.get("file");
   if (!(file instanceof File)) return badRequest("Berkas PNG wajib diunggah");
 
-  const categoryParsed = frameCategorySchema.safeParse(form.get("category"));
-  if (!categoryParsed.success) return badRequest("Kategori frame tidak valid");
+  const frameTypeParsed = frameTypeSchema.safeParse(form.get("frameType"));
+  if (!frameTypeParsed.success) return badRequest("Tipe frame tidak valid");
+  const slotCount = Number(form.get("slotCount"));
+  const category = categoryForSlotCount(slotCount);
+  if (!category) return badRequest("Jumlah slot harus 2 sampai 6");
 
   const name = String(form.get("name") ?? "");
   const isRecommended = String(form.get("isRecommended") ?? "false") === "true";
@@ -47,13 +50,17 @@ export async function POST(request: Request) {
   } catch {
     return badRequest("Data slot/profil tidak valid");
   }
+  if (Array.isArray(slots) && slots.length !== slotCount) {
+    return badRequest("Jumlah slot berbeda dari pilihan");
+  }
 
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
     const frame = await createFrame({
       file: buffer,
       name,
-      category: categoryParsed.data as FrameCategory,
+      category,
+      frameType: frameTypeParsed.data,
       isRecommended,
       slots: Array.isArray(slots) ? (slots as Slot[]) : undefined,
       print: print && typeof print === "object" ? (print as PrintProfileConfig) : undefined,

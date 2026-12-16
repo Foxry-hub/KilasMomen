@@ -26,11 +26,9 @@ export function OperatorHome() {
   }, [eventKey]);
 
   const counts = useMemo(() => {
-    const c = { TWO: 0, THREE: 0, MANY: 0 };
+    const c = { STRIP: 0, KORAN: 0 };
     for (const f of frames) {
-      if (f.category === "TWO") c.TWO++;
-      else if (f.category === "THREE") c.THREE++;
-      else c.MANY++;
+      c[f.frameType]++;
     }
     return c;
   }, [frames]);
@@ -57,9 +55,8 @@ export function OperatorHome() {
             <dl className="grid grid-cols-3 gap-2 text-center">
               {(
                 [
-                  ["TWO", "2 Frame"],
-                  ["THREE", "3 Frame"],
-                  ["MANY", "Banyak"],
+                  ["STRIP", "STRIP (2x6)"],
+                  ["KORAN", "KORAN (4R FULL)"],
                 ] as const
               ).map(([key, label]) => (
                 <div key={key} className="border-2 border-ink bg-paper py-1.5">

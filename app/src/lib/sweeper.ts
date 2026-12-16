@@ -10,11 +10,13 @@ const SWEEP_INTERVAL_MS = 5000;
 const globalForSweeper = globalThis as unknown as {
   __happyClickSweeper?: ReturnType<typeof setInterval>;
   __happyClickShutdownHooked?: boolean;
+  __happyClickDatabaseConnectionActive?: boolean;
 };
 
 async function sweep(): Promise<void> {
   try {
     await sweepExpiredTransactions();
+    globalForSweeper.__happyClickDatabaseConnectionActive = true;
   } catch (error) {
     console.error("Sweeper failed:", error);
   }
@@ -22,6 +24,8 @@ async function sweep(): Promise<void> {
 
 /** Checkpoint WAL sebelum keluar agar database rapi (§6.7.1). */
 async function gracefulShutdown(): Promise<void> {
+  if (!globalForSweeper.__happyClickDatabaseConnectionActive) return;
+
   try {
     await prisma.$executeRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE);");
   } catch (error) {

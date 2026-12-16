@@ -32,11 +32,16 @@ export async function GET(request: Request) {
   if (orderType === "PO" && po?.status !== "ACTIVE") {
     return NextResponse.json({ error: "Sesi PO tidak aktif" }, { status: 409 });
   }
-  const expectedPaper = po?.packageType === "KORAN" ? "A4" : "4R";
+  const expectedFrameType = po?.packageType ?? transaction?.frameType ?? "STRIP";
   const where =
     orderType === "PO" && po?.frameType === "EXCLUSIVE"
-      ? { isActive: true, isExclusive: true, preOrderId: po.id }
-      : { isActive: true, isExclusive: false, preOrderId: null };
+      ? { isActive: true, isExclusive: true, preOrderId: po.id, frameType: expectedFrameType }
+      : {
+          isActive: true,
+          isExclusive: false,
+          preOrderId: null,
+          frameType: expectedFrameType,
+        };
 
   const frames = await prisma.frame.findMany({
     where,
@@ -46,9 +51,7 @@ export async function GET(request: Request) {
   let rows = frames.map(serializeFrame);
 
   const filterByPaper = (await getSetting(SETTING_KEYS.KIOSK_FILTER_BY_ACTIVE_PAPER)) === "true";
-  if (orderType === "PO") {
-    rows = rows.filter((f) => f.print?.paper === expectedPaper);
-  } else if (filterByPaper) {
+  if (filterByPaper) {
     const activePaper = (await getSetting(SETTING_KEYS.PRINT_ACTIVE_PAPER)) || "4R";
     rows = rows.filter((f) => f.print?.paper === activePaper);
   }

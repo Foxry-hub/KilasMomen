@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { copy } from "@/lib/copy.id";
 import { SHOT_COUNT } from "@/lib/constants";
-import { kioskUpload } from "@/components/kiosk/api";
+import { kioskJson, kioskUpload } from "@/components/kiosk/api";
 import { useConfig, useHeartbeat, useKioskSession } from "@/components/kiosk/hooks";
 import { ConnectingOverlay, SessionEndedOverlay } from "@/components/kiosk/ScreenOverlays";
 import { useCamera } from "@/components/kiosk/useCamera";
@@ -33,6 +33,9 @@ export default function CapturePage() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
   const [retakeError, setRetakeError] = useState<string | null>(null);
+  const [prepared, setPrepared] = useState(false);
+  const [changingFrame, setChangingFrame] = useState(false);
+  const [preparationError, setPreparationError] = useState<string | null>(null);
 
   const cancelledRef = useRef(false);
   const startedRef = useRef(false);
@@ -77,7 +80,7 @@ export default function CapturePage() {
     cameraStatus: cameraError ? "ERROR" : cameraActive ? "ACTIVE" : "IDLE",
   });
 
-  const countdownSec = config?.countdownSec ?? 3;
+  const countdownSec = config?.countdownSec ?? 5;
 
   /* Guard layar: arahkan ke layar yang benar sesuai data (§7.9). */
   useEffect(() => {
@@ -210,6 +213,7 @@ export default function CapturePage() {
       return () => window.clearTimeout(timer);
     }
 
+    if (!prepared) return;
     const start = data.session.photoCount + 1;
     if (start > SHOT_COUNT) {
       navigateToReview();
@@ -224,11 +228,28 @@ export default function CapturePage() {
     retakeMode,
     retakeShot,
     retakeError,
+    prepared,
     runRetake,
     runSession,
     router,
     navigateToReview,
   ]);
+
+  const changeFrame = async () => {
+    if (!data?.session || changingFrame) return;
+    setChangingFrame(true);
+    setPreparationError(null);
+    const result = await kioskJson(`/api/kiosk/sessions/${sessionId}/frame`, {
+      method: "PATCH",
+      body: { frameId: null },
+    });
+    setChangingFrame(false);
+    if (!result.ok) {
+      setPreparationError(result.error ?? "Gagal mengganti frame.");
+      return;
+    }
+    router.replace(`/kiosk/frame/${data.id}`);
+  };
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -268,6 +289,53 @@ export default function CapturePage() {
           muted
           className="h-full w-full scale-x-[-1] object-cover"
         />
+
+        {!retakeMode && !prepared && data?.session?.frame && (
+          <div className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-paper/95 p-4 lg:p-8">
+            <section className="grid w-full max-w-5xl gap-6 border-4 border-ink bg-white p-5 text-center shadow-brut-xl lg:grid-cols-2 lg:items-center lg:p-8">
+              <div className="flex min-h-0 items-center justify-center border-2 border-ink bg-paper p-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={data.session.frame.overlayUrl}
+                  alt={data.session.frame.name}
+                  className="max-h-[45svh] max-w-full object-contain"
+                />
+              </div>
+              <div className="flex flex-col items-center gap-5">
+                <div>
+                  <h1 className="font-display text-4xl uppercase lg:text-5xl">SIAP BERFOTO?</h1>
+                  <p className="mt-3 font-display text-lg uppercase">{data.session.frame.name}</p>
+                  <p className="mt-2 text-base">
+                    Anda akan mengisi {data.session.frame.slotCount} slot foto.
+                  </p>
+                  <p className="mt-3 text-sm">Siapkan gayamu dan posisi di depan kamera!</p>
+                  {!cameraActive && (
+                    <p className="mt-3 text-sm text-brand-red">
+                      {cameraError ?? "Menunggu kamera siap."}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={!cameraActive || changingFrame}
+                  onClick={() => setPrepared(true)}
+                  className="w-full border-4 border-ink bg-brand-green px-8 py-5 font-display text-3xl uppercase shadow-brut-lg active:translate-x-1 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  MULAI FOTO
+                </button>
+                <button
+                  type="button"
+                  disabled={changingFrame}
+                  onClick={() => void changeFrame()}
+                  className="border-2 border-ink bg-white px-4 py-2 font-display text-xs uppercase"
+                >
+                  {changingFrame ? "MEMUAT..." : "Ganti Frame"}
+                </button>
+                {preparationError && <p role="alert" className="text-sm text-brand-red">{preparationError}</p>}
+              </div>
+            </section>
+          </div>
+        )}
 
         {retakeError && retakeMode && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-ink/70 p-6">

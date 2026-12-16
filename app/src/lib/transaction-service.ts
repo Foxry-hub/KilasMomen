@@ -11,7 +11,7 @@ import {
   TRANSACTION_TIMEOUT_MS,
   type PaymentMethod,
 } from "./constants";
-import { getPackagePrice } from "./settings";
+import { getPackagePrices, type PackageFrameType } from "./package-prices";
 import { ensureEventOpen, touchEvent } from "./event-window";
 import { publish } from "./events";
 
@@ -141,16 +141,23 @@ export async function createPreOrderTransaction(
 /** Set paket (hanya saat PENDING). Harga dihitung server. */
 export async function setPackage(
   id: string,
-  strips: number
+  frameType: PackageFrameType,
+  packagePriceId: string
 ): Promise<ServiceResult<Transaction>> {
-  const price = await getPackagePrice(strips);
-  if (price === null) {
+  const selectedPackage = (await getPackagePrices()).find(
+    (item) => item.id === packagePriceId && item.frameType === frameType
+  );
+  if (!selectedPackage) {
     return { ok: false, httpStatus: 400, error: "Paket tidak dikenal" };
   }
 
   const updated = await prisma.transaction.updateMany({
     where: { id, status: TRANSACTION_STATUS.PENDING },
-    data: { packageStripsCount: strips, totalAmount: price },
+    data: {
+      packagePriceId: selectedPackage.id,
+      frameType,
+      totalAmount: selectedPackage.priceOTS,
+    },
   });
   if (updated.count === 0) {
     const current = await loadOrFail(id);
@@ -159,7 +166,13 @@ export async function setPackage(
   }
 
   const transaction = await prisma.transaction.findUniqueOrThrow({ where: { id } });
-  publish("transaction", { action: "package-set", id, strips, totalAmount: price });
+  publish("transaction", {
+    action: "package-set",
+    id,
+    frameType,
+    packagePriceId,
+    totalAmount: selectedPackage.priceOTS,
+  });
   return { ok: true, data: transaction };
 }
 

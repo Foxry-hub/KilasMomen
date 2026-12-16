@@ -4,13 +4,16 @@ datasource db {
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client-js"
+  engineType = "binary"
 }
 
 model Transaction {
   id                 String        @id @default(cuid())
   code               String        @unique
   packageStripsCount Int           @default(1)
+  packagePriceId     String?
+  frameType          String        @default("STRIP") // STRIP | KORAN
   orderType          String        @default("OTS") // OTS | PO
   preOrderId         String?
   preOrder           PreOrder?     @relation(fields: [preOrderId], references: [id])
@@ -39,6 +42,7 @@ model PreOrder {
   poCode       String        @unique
   customerName String
   packageType  String // STRIP | KORAN
+  packageLabel String        @default("Legacy PO")
   price        Int
   frameType    String // EXCLUSIVE | REGULAR
   status       String        @default("WAITING") // WAITING | ACTIVE | COMPLETED
@@ -81,6 +85,7 @@ model Frame {
   id            String    @id @default(cuid())
   name          String
   category      String // "TWO" | "THREE" | "MANY"
+  frameType     String    @default("STRIP") // STRIP | KORAN
   isRecommended Boolean   @default(false)
   slotCount     Int
   slotsConfig   String // JSON v2: { version, slots:[{x,y,w,h}], print:{dpi,paper,widthIn,heightIn,fit} }
@@ -98,6 +103,19 @@ model Frame {
   sessions      PhotoSession[]
 
   @@index([preOrderId, isExclusive])
+  @@index([frameType, isActive, isExclusive])
+}
+
+model PackagePrice {
+  id               String @id @default(cuid())
+  frameType        String // STRIP | KORAN
+  name             String
+  printQuota       String
+  priceOTS         Int
+  pricePOCustomOwn Int
+  pricePOCustomTeam Int
+
+  @@index([frameType, name])
 }
 
 model Setting {

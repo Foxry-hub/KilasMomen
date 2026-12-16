@@ -95,7 +95,11 @@ export function composeFrame(canvas: HTMLCanvasElement, opts: ComposeOptions): v
     const { w, h } = imageSize(img);
     if (!w || !h) continue;
     const r = coverRect(w, h, slot.w, slot.h);
-    ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, slot.x, slot.y, slot.w, slot.h);
+    ctx.save();
+    ctx.translate(slot.x + slot.w / 2, slot.y + slot.h / 2);
+    ctx.rotate(((slot.rotation ?? 0) * Math.PI) / 180);
+    ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, -slot.w / 2, -slot.h / 2, slot.w, slot.h);
+    ctx.restore();
   }
   ctx.restore();
 

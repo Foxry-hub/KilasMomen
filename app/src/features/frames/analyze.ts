@@ -4,6 +4,11 @@
  */
 import sharp from "sharp";
 import { DETECT, FRAME_LIMITS, PAPER_PRESETS, type PrintSuggestion, isKnownPaper, suggestPrintProfile } from "./frame.config";
+import {
+  isAxisAlignedBounds,
+  orientedSlotBounds,
+  orientedSlotRotation,
+} from "./oriented-slot.mjs";
 import type { PrintProfileConfig, Slot } from "@/lib/operator-types";
 
 export type { PrintProfileConfig, Slot };
@@ -135,6 +140,11 @@ export async function analyzeFrame(
     let head = 0;
     let tail = 0;
     let area = 0;
+    let sumX = 0;
+    let sumY = 0;
+    let sumXX = 0;
+    let sumXY = 0;
+    let sumYY = 0;
     let minX = width;
     let minY = height;
     let maxX = 0;
@@ -146,10 +156,15 @@ export async function analyzeFrame(
       const x = p % width;
       const y = (p - x) / width;
       area++;
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
+      sumX += x;
+      sumY += y;
+      sumXX += x * x;
+      sumXY += x * y;
+      sumYY += y * y;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
       if (x > 0 && mask[p - 1] === 1) {
         mask[p - 1] = 2;
         queue[tail++] = p - 1;
@@ -167,10 +182,42 @@ export async function analyzeFrame(
         queue[tail++] = p + width;
       }
     }
-    const w = maxX - minX + 1;
-    const h = maxY - minY + 1;
+    let horizontalEdgePixels = 0;
+    let verticalEdgePixels = 0;
+    for (let i = 0; i < tail; i++) {
+      const p = queue[i];
+      const x = p % width;
+      const y = (p - x) / width;
+      if (y === minY || y === maxY) horizontalEdgePixels++;
+      if (x === minX || x === maxX) verticalEdgePixels++;
+    }
+
+    const meanX = sumX / area;
+    const meanY = sumY / area;
+    const varianceX = sumXX / area - meanX * meanX;
+    const varianceY = sumYY / area - meanY * meanY;
+    const covariance = sumXY / area - meanX * meanY;
+    const boundsWidth = maxX - minX + 1;
+    const boundsHeight = maxY - minY + 1;
+    const axisBounds = { x: minX, y: minY, w: boundsWidth, h: boundsHeight, rotation: 0 };
+    let bounds = axisBounds;
+    if (
+      !isAxisAlignedBounds(
+        boundsWidth,
+        boundsHeight,
+        horizontalEdgePixels,
+        verticalEdgePixels
+      )
+    ) {
+      const rotation = orientedSlotRotation(varianceX, covariance, varianceY);
+      if (rotation !== 0) {
+        const oriented = orientedSlotBounds(queue, tail, width, rotation);
+        if (area / (oriented.w * oriented.h) >= DETECT.minFillRatio) bounds = oriented;
+      }
+    }
+    const { w, h } = bounds;
     if (area >= minArea && w >= minSide && h >= minSide) {
-      found.push({ x: minX, y: minY, w, h, area });
+      found.push({ ...bounds, area });
     }
   }
 
@@ -189,7 +236,7 @@ export async function analyzeFrame(
     .filter((s) => s.area / (s.w * s.h) < DETECT.minFillRatio)
     .map(() => "NON_RECT");
 
-  const bleed = Math.max(1, Math.round(DETECT.bleedRatio * shortSide));
+  const bleed = Math.min(12, Math.max(8, Math.round(DETECT.bleedRatio * shortSide)));
   const slots = sortReadingOrder(found).map((s) => {
     const x = Math.max(0, s.x - bleed);
     const y = Math.max(0, s.y - bleed);
@@ -198,6 +245,7 @@ export async function analyzeFrame(
       y,
       w: Math.min(width - x, s.w + 2 * bleed),
       h: Math.min(height - y, s.h + 2 * bleed),
+      rotation: s.rotation,
     };
   });
 

@@ -8,6 +8,7 @@ export interface Slot {
   y: number;
   w: number;
   h: number;
+  rotation?: number;
 }
 
 export interface PrintProfileConfig {
@@ -52,6 +53,7 @@ export interface FrameRow {
   id: string;
   name: string;
   category: string;
+  frameType: "STRIP" | "KORAN";
   isRecommended: boolean;
   slotCount: number;
   slots: Slot[];

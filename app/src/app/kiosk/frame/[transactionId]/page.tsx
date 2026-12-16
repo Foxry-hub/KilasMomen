@@ -9,16 +9,12 @@ import { SessionEndedOverlay } from "@/components/kiosk/ScreenOverlays";
 import { deriveScreen } from "@/components/kiosk/recovery";
 import type { FrameRow } from "@/components/kiosk/types";
 
-const FILTERS = ["ALL", "TWO", "THREE", "MANY"] as const;
-type Filter = (typeof FILTERS)[number];
-
 export default function FramePage() {
   const router = useRouter();
   const params = useParams<{ transactionId: string }>();
   const transactionId = params?.transactionId ?? "";
 
   const [frames, setFrames] = useState<FrameRow[]>([]);
-  const [filter, setFilter] = useState<Filter>("ALL");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ended, setEnded] = useState(false);
@@ -73,7 +69,6 @@ export default function FramePage() {
     [sessionId, busy, router]
   );
 
-  const visible = filter === "ALL" ? frames : frames.filter((f) => f.category === filter);
   const singleExclusive =
     data?.orderType === "PO" &&
     data.preOrder?.frameType === "EXCLUSIVE" &&
@@ -86,21 +81,9 @@ export default function FramePage() {
           <h1 className="font-display text-2xl uppercase tracking-tight lg:text-3xl">
             {copy.kiosk.frame.title}
           </h1>
-          {!singleExclusive && <div className="flex flex-wrap gap-2">
-            {FILTERS.map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFilter(f)}
-                className={[
-                  "border-4 border-ink px-4 py-2 font-display text-sm uppercase shadow-brut-sm transition-transform duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none",
-                  filter === f ? "bg-brand-yellow" : "bg-white",
-                ].join(" ")}
-              >
-                {copy.frameCategory[f]}
-              </button>
-            ))}
-          </div>}
+          <span className="border-2 border-ink bg-brand-yellow px-3 py-1 font-display uppercase">
+            {data?.frameType === "KORAN" ? "KORAN (4R FULL)" : "STRIP (2x6)"}
+          </span>
         </div>
       </header>
 
@@ -123,7 +106,7 @@ export default function FramePage() {
               Lanjut Foto
             </button>
           </div>
-        ) : visible.length === 0 ? (
+        ) : frames.length === 0 ? (
           <p className="py-16 text-center font-display text-xl uppercase text-ink/40">
             {data?.orderType === "PO"
               ? "Frame untuk paket ini belum tersedia. Hubungi operator."
@@ -131,7 +114,7 @@ export default function FramePage() {
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-            {visible.map((frame) => (
+            {frames.map((frame) => (
               <button
                 key={frame.id}
                 type="button"

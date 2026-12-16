@@ -13,7 +13,7 @@ export const FRAME_LIMITS = {
 } as const;
 
 export const DETECT = {
-  alphaTransparentBelow: 10,
+  alphaTransparentBelow: 250,
   minAreaRatio: 0.03,
   minSlotSideRatio: 0.05,
   bleedRatio: 0.002,

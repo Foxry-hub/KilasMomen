@@ -24,10 +24,11 @@ export interface KioskSessionView {
     id: string;
     name: string;
     category: string;
+    frameType: "STRIP" | "KORAN";
     slotCount: number;
     canvasWidth: number;
     canvasHeight: number;
-    slots: { x: number; y: number; w: number; h: number }[];
+    slots: { x: number; y: number; w: number; h: number; rotation?: number }[];
     overlayUrl: string;
     print: { dpi: number; paper: string; widthIn: number; heightIn: number; fit: string } | null;
   } | null;
@@ -45,6 +46,8 @@ export interface KioskStatusView {
   status: string;
   totalAmount: number;
   packageStripsCount: number;
+  frameType: "STRIP" | "KORAN";
+  packagePriceId: string | null;
   paymentMethod: string | null;
   orderType: string;
   preOrder: {
@@ -83,6 +86,7 @@ export interface KioskSlot {
   y: number;
   w: number;
   h: number;
+  rotation?: number;
 }
 
 export interface KioskPrintProfile {
@@ -115,7 +119,15 @@ function parseSlotsConfig(raw: string): {
             fit: typeof p.fit === "string" ? p.fit : "CONTAIN",
           }
         : null;
-    return { slots, print };
+    return {
+      slots: slots.map((slot) => ({
+        ...slot,
+        rotation: typeof slot.rotation === "number" && Number.isFinite(slot.rotation)
+          ? slot.rotation
+          : 0,
+      })),
+      print,
+    };
   } catch {
     return { slots: [], print: null };
   }
@@ -130,6 +142,13 @@ export function buildKioskStatus(t: KioskTransaction): KioskStatusView {
     status: t.status,
     totalAmount: t.totalAmount,
     packageStripsCount: t.packageStripsCount,
+    frameType:
+      t.orderType === "PO" && t.preOrder?.packageType === "KORAN"
+        ? "KORAN"
+        : t.frameType === "KORAN"
+          ? "KORAN"
+          : "STRIP",
+    packagePriceId: t.packagePriceId,
     paymentMethod: t.paymentMethod,
     orderType: t.orderType,
     preOrder: t.preOrder
@@ -154,6 +173,7 @@ export function buildKioskStatus(t: KioskTransaction): KioskStatusView {
                   id: s.frame.id,
                   name: s.frame.name,
                   category: s.frame.category,
+                  frameType: s.frame.frameType === "KORAN" ? "KORAN" : "STRIP",
                   slotCount: s.frame.slotCount,
                   canvasWidth: s.frame.canvasWidth,
                   canvasHeight: s.frame.canvasHeight,

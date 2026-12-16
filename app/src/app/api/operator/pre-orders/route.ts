@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { analyzeFrame, FrameError } from "@/features/frames/analyze";
 import { createFrame, serializeFrame } from "@/features/frames/frame-service";
 import { suggestPrintProfile } from "@/features/frames/frame.config";
+import { getPackagePrices } from "@/lib/package-prices";
 
 function frameCategory(slotCount: number): "TWO" | "THREE" | "MANY" | null {
   if (slotCount === 2) return "TWO";
@@ -45,20 +46,23 @@ export async function POST(request: Request) {
   }
 
   const customerName = String(form.get("customerName") ?? "").trim();
-  const packageType = form.get("packageType");
-  const frameType = form.get("frameType");
-  const price = Number(form.get("price"));
+  const packagePriceId = form.get("packagePriceId");
+  const designType = form.get("designType");
+  const selectedPackage = (await getPackagePrices()).find((option) => option.id === packagePriceId);
+  const frameType = "EXCLUSIVE";
   if (!customerName || customerName.length > 60) return badRequest("Nama pemesan wajib diisi (maks. 60 karakter)");
-  if (packageType !== "STRIP" && packageType !== "KORAN") return badRequest("Paket PO tidak valid");
-  if (frameType !== "EXCLUSIVE" && frameType !== "REGULAR") return badRequest("Tipe frame tidak valid");
-  if (!Number.isSafeInteger(price) || price <= 0) return badRequest("Nominal pembayaran tidak valid");
+  if (!selectedPackage || (designType !== "OWN" && designType !== "TEAM")) {
+    return badRequest("Paket PO tidak valid");
+  }
+  const price =
+    designType === "OWN" ? selectedPackage.pricePOCustomOwn : selectedPackage.pricePOCustomTeam;
+  const packageLabel = `${selectedPackage.name} — ${
+    designType === "OWN" ? "Desain Sendiri" : "Request Desain Tim"
+  }`;
 
   const files = form.getAll("frames").filter((file): file is File => file instanceof File && file.size > 0);
-  if (frameType === "EXCLUSIVE" && files.length === 0) {
+  if (files.length === 0) {
     return badRequest("Unggah minimal satu PNG untuk frame eksklusif");
-  }
-  if (frameType === "REGULAR" && files.length > 0) {
-    return badRequest("Frame hanya dapat diunggah untuk tipe eksklusif");
   }
 
   const prepared: {
@@ -75,7 +79,7 @@ export async function POST(request: Request) {
       if (!category) {
         return badRequest("Setiap frame harus memiliki 2 sampai 6 slot transparan");
       }
-      const paper = packageType === "KORAN" ? "A4" : "4R";
+      const paper = "4R";
       prepared.push({
         file: buffer,
         category,
@@ -95,7 +99,14 @@ export async function POST(request: Request) {
       const count = await tx.preOrder.count();
       const poCode = `PO-${String(count + 1).padStart(2, "0")}`;
       const created = await tx.preOrder.create({
-        data: { poCode, customerName, packageType, frameType, price },
+        data: {
+          poCode,
+          customerName,
+          packageType: selectedPackage.frameType,
+          packageLabel,
+          price,
+          frameType,
+        },
         select: { id: true, poCode: true },
       });
       return created;
@@ -108,17 +119,18 @@ export async function POST(request: Request) {
   try {
     for (const [index, frame] of prepared.entries()) {
       const prefix = `[EXCLUSIVE] ${preOrder.poCode} — `;
-      const suffix = ` (${packageType}) ${index + 1}`;
+      const suffix = ` (${selectedPackage.frameType}) ${index + 1}`;
       const customerLabel = customerName.slice(0, 60 - prefix.length - suffix.length);
       await createFrame({
         file: frame.file,
         name: `${prefix}${customerLabel}${suffix}`,
         category: frame.category,
+        frameType: selectedPackage.frameType,
         isRecommended: false,
         slots: frame.slots,
         print: {
           dpi: frame.print.dpi,
-          paper: packageType === "KORAN" ? "A4" : "4R",
+          paper: "4R",
           widthIn: frame.print.widthIn,
           heightIn: frame.print.heightIn,
           fit: frame.print.fit,

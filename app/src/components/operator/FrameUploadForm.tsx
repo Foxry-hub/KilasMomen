@@ -30,18 +30,6 @@ interface Analysis {
   upscale: boolean;
 }
 
-const CATEGORIES = [
-  { value: "TWO", label: "2 Frame", count: "2 slot" },
-  { value: "THREE", label: "3 Frame", count: "3 slot" },
-  { value: "MANY", label: "Frame Banyak", count: "4–6 slot" },
-] as const;
-
-function suggestCategory(slotCount: number): string {
-  if (slotCount === 2) return "TWO";
-  if (slotCount === 3) return "THREE";
-  return "MANY";
-}
-
 export function FrameUploadForm({
   onSaved,
   onCancel,
@@ -54,8 +42,8 @@ export function FrameUploadForm({
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [name, setName] = useState("");
-  const [category, setCategory] = useState("TWO");
-  const [manySlotCount, setManySlotCount] = useState(4);
+  const [frameType, setFrameType] = useState<"STRIP" | "KORAN">("STRIP");
+  const [slotCount, setSlotCount] = useState(4);
   const [isRecommended, setIsRecommended] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,16 +58,10 @@ export function FrameUploadForm({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const analyzeFile = async (
-    target: File,
-    targetCategory: string,
-    targetSlotCount: number,
-    suggestCategoryFromResult: boolean
-  ) => {
+  const analyzeFile = async (target: File, targetSlotCount: number) => {
     const form = new FormData();
     form.append("file", target);
-    form.append("category", targetCategory);
-    if (targetCategory === "MANY") form.append("slotCount", String(targetSlotCount));
+    form.append("slotCount", String(targetSlotCount));
     setBusy(true);
     setError(null);
     try {
@@ -88,13 +70,6 @@ export function FrameUploadForm({
       if (!res.ok) throw new Error(data.error ?? "Gagal menganalisis berkas");
       setAnalysis(data);
       setSlots(data.slots ?? []);
-      if (suggestCategoryFromResult) {
-        const suggested = suggestCategory((data.slots ?? []).length);
-        setCategory(suggested);
-        if (suggested === "MANY" && (data.slots?.length ?? 0) >= 4) {
-          setManySlotCount(Math.min(6, data.slots!.length));
-        }
-      }
       return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Gagal menganalisis berkas");
@@ -108,7 +83,7 @@ export function FrameUploadForm({
     setError(null);
     setAnalysis(null);
     setFile(next);
-    const success = await analyzeFile(next, category, manySlotCount, true);
+    const success = await analyzeFile(next, slotCount);
     if (success && !name) setName(next.name.replace(/\.png$/i, "").slice(0, 40));
   };
 
@@ -124,12 +99,17 @@ export function FrameUploadForm({
       setError("Nama frame wajib diisi");
       return;
     }
+    if (slots.length !== slotCount) {
+      setError("Jumlah slot berbeda dari pilihan. Jalankan deteksi ulang.");
+      return;
+    }
     setBusy(true);
     setError(null);
     const form = new FormData();
     form.append("file", file);
     form.append("name", name.trim());
-    form.append("category", category);
+    form.append("frameType", frameType);
+    form.append("slotCount", String(slotCount));
     form.append("isRecommended", isRecommended ? "true" : "false");
     form.append("slots", JSON.stringify(slots));
     if (printProfile) form.append("print", JSON.stringify(printProfile));
@@ -182,9 +162,7 @@ export function FrameUploadForm({
                 size="xs"
                 variant="secondary"
                 disabled={busy}
-                onClick={() => {
-                  if (file) void analyzeFile(file, category, manySlotCount, false);
-                }}
+                onClick={() => { if (file) void analyzeFile(file, slotCount); }}
               >
                 DETEKSI ULANG SLOT
               </Button>
@@ -240,35 +218,32 @@ export function FrameUploadForm({
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-display uppercase">Kategori</span>
+            <span className="font-display uppercase">Tipe Frame</span>
             <select
               className="border-2 border-ink bg-white px-2 py-1.5"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              value={frameType}
+              onChange={(e) => setFrameType(e.target.value as "STRIP" | "KORAN")}
             >
-              {CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label} ({c.count})
-                </option>
+              <option value="STRIP">STRIP</option>
+              <option value="KORAN">KORAN</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-display uppercase">Jumlah Slot</span>
+            <select
+              className="border-2 border-ink bg-white px-2 py-1.5"
+              value={slotCount}
+              onChange={(event) => {
+                const nextCount = Number(event.target.value);
+                setSlotCount(nextCount);
+                if (file) void analyzeFile(file, nextCount);
+              }}
+            >
+              {[2, 3, 4, 5, 6].map((count) => (
+                <option key={count} value={count}>{count}</option>
               ))}
             </select>
           </label>
-          {category === "MANY" && (
-            <label className="flex flex-col gap-1">
-              <span className="font-display uppercase">Jumlah slot target</span>
-              <select
-                className="border-2 border-ink bg-white px-2 py-1.5"
-                value={manySlotCount}
-                onChange={(event) => setManySlotCount(Number(event.target.value))}
-              >
-                {[4, 5, 6].map((count) => (
-                  <option key={count} value={count}>
-                    {count} slot
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
 
           <label className="flex items-center gap-2">
             <input

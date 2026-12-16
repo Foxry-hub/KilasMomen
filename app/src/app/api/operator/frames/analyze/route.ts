@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 import { badRequest, requireOperator } from "@/lib/operator-api";
-import {
-  frameCategorySchema,
-  isValidSlotCountForCategory,
-  type FrameCategory,
-} from "@/lib/constants";
+import { categoryForSlotCount } from "@/lib/constants";
 import { FrameError } from "@/features/frames/analyze";
 import { analyzeUpload } from "@/features/frames/frame-service";
 
@@ -23,23 +19,11 @@ export async function POST(request: Request) {
   const file = form.get("file");
   if (!(file instanceof File)) return badRequest("Berkas PNG wajib diunggah");
 
-  const categoryRaw = form.get("category");
-  const categoryParsed = frameCategorySchema.safeParse(categoryRaw);
-  if (categoryRaw !== null && !categoryParsed.success) {
-    return badRequest("Kategori frame tidak valid");
-  }
-  const category = categoryParsed.success ? (categoryParsed.data as FrameCategory) : undefined;
   const slotCountRaw = form.get("slotCount");
   const slotCount =
     typeof slotCountRaw === "string" && slotCountRaw.trim() ? Number(slotCountRaw) : undefined;
-  if (
-    (slotCountRaw !== null && (!Number.isInteger(slotCount) || !category)) ||
-    (slotCount !== undefined &&
-      category &&
-      !isValidSlotCountForCategory(category, slotCount))
-  ) {
-    return badRequest("Jumlah slot target tidak valid untuk kategori frame");
-  }
+  const category = slotCount === undefined ? undefined : categoryForSlotCount(slotCount);
+  if (!category || !Number.isInteger(slotCount)) return badRequest("Jumlah slot harus 2 sampai 6");
 
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
