@@ -1,50 +1,102 @@
 /**
- * Halaman cetak per profil frame (§6.3.2, §6.4).
- * Fungsi murni: dipakai di browser operator untuk membangun iframe `window.print()`.
+ * HTML cetak berdasarkan tipe frame untuk iframe `window.print()`.
+ * `src` berupa URL gambar hasil final.
  */
-import type { PrintProfileConfig } from "../frames/analyze";
-
 function escapeAttr(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
-/**
- * HTML cetak: `@page` mengikuti ukuran fisik profil, `copies` lembar (satu halaman per lembar).
- * `src` berupa blob/data URL dari `final.jpg`.
- */
+export function defaultPrintSheets(
+  packageName: string | null,
+  frameType: "STRIP" | "KORAN" | null
+): number {
+  const packageNumber = packageName?.match(/\bPaket\s+([1-3])\b/i)?.[1];
+  if (!packageNumber) return 1;
+
+  if (frameType === "STRIP") return packageNumber === "2" ? 3 : 1;
+  if (frameType === "KORAN") return [1, 3, 5][Number(packageNumber) - 1] ?? 1;
+  return 1;
+}
+
 export function buildPrintHtml(
   src: string,
-  profile: PrintProfileConfig,
-  copies: number
+  frameType: "STRIP" | "KORAN",
+  sheets: number
 ): string {
-  const pages = Math.max(1, Math.floor(copies));
-  const img = `<img src="${escapeAttr(src)}" alt="" />`;
-  const body = Array.from({ length: pages }, () => `<section>${img}</section>`).join("");
+  const pages = Math.max(1, Math.floor(Number.isFinite(sheets) ? sheets : 1));
+  const image = `<img src="${escapeAttr(src)}" alt="" />`;
+  const section =
+    frameType === "STRIP"
+      ? `<section class="print-page strip-sheet"><div class="strip-slot">${image}</div><div class="strip-slot">${image}</div><span class="cut-line"></span></section>`
+      : `<section class="print-page koran-sheet">${image}</section>`;
+  const body = Array.from({ length: pages }, () => section).join("");
+  const pageSize = frameType === "STRIP" ? "4in 6in" : "A4 portrait";
+  const pageWidth = frameType === "STRIP" ? "4in" : "210mm";
+  const pageHeight = frameType === "STRIP" ? "6in" : "297mm";
 
   return `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8" />
 <style>
-  @page { size: ${profile.widthIn}in ${profile.heightIn}in; margin: 0; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: ${profile.widthIn}in; height: ${profile.heightIn}in; }
-  section {
-    width: ${profile.widthIn}in;
-    height: ${profile.heightIn}in;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    page-break-after: always;
-    break-after: page;
-  }
-  section:last-child { page-break-after: auto; break-after: auto; }
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: ${profile.fit === "COVER" ? "cover" : "contain"};
-    display: block;
+  @media print {
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    @page { size: ${pageSize}; margin: 0; }
+    html, body {
+      width: ${pageWidth};
+      height: ${pageHeight};
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    .print-page {
+      position: relative;
+      width: ${pageWidth};
+      height: ${pageHeight};
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+    }
+    .print-page:last-child { page-break-after: auto; break-after: auto; }
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      object-fit: contain;
+    }
+    .strip-sheet {
+      display: flex;
+      flex-direction: row;
+      width: 4in;
+      height: 6in;
+    }
+    .strip-slot {
+      width: 2in;
+      height: 6in;
+      flex: 0 0 2in;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .cut-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      border-left: 1px dashed rgba(0,0,0,0.25);
+      pointer-events: none;
+    }
+    .koran-sheet { width: 210mm; height: 297mm; }
   }
 </style>
 </head>

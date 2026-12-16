@@ -201,7 +201,7 @@ export function SettingsPanel() {
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
         {(["STRIP", "KORAN"] as const).map((frameType) => {
           const rows = packagePrices.filter((row) => row.frameType === frameType);
-          const title = frameType === "STRIP" ? "TIPE: STRIP (2x6)" : "TIPE: KORAN (4R FULL)";
+          const title = frameType === "STRIP" ? "TIPE: STRIP (2x6)" : "TIPE: KORAN (A4 FULL)";
           return (
             <Group key={frameType} title={title}>
               {rows.map((row, index) => (

@@ -56,7 +56,7 @@ export function OperatorHome() {
               {(
                 [
                   ["STRIP", "STRIP (2x6)"],
-                  ["KORAN", "KORAN (4R FULL)"],
+                  ["KORAN", "KORAN (A4 FULL)"],
                 ] as const
               ).map(([key, label]) => (
                 <div key={key} className="border-2 border-ink bg-paper py-1.5">

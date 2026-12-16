@@ -77,7 +77,7 @@ function FrameEditRow({
     setError(null);
     const { ok, data } = await apiJson(`/api/operator/frames/${frame.id}`, {
       method: "PATCH",
-      body: { name, frameType, slotCount, isRecommended, slots, print: frame.print },
+      body: { name, frameType, slotCount, isRecommended, slots },
     });
     setBusy(false);
     if (!ok) {
@@ -156,6 +156,11 @@ function FrameEditRow({
               <option value="KORAN">KORAN</option>
             </select>
           </label>
+          <p className="text-xs font-display uppercase">
+            Ukuran Cetak: {frameType === "KORAN" ? "A4" : "2x6"}{" "}
+            {frame.canvasHeight >= frame.canvasWidth ? "Potret" : "Lansekap"}
+            {frameType === "STRIP" ? " (2-up 4R)" : ""}
+          </p>
           <label className="flex items-center gap-2">
             <input
               type="checkbox"

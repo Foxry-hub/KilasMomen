@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { copy } from "@/lib/copy.id";
 import { Button } from "@/components/ui/Button";
-import type { FrameRow, QueueItem, QueuePayload } from "@/lib/operator-types";
-import { buildPrintHtml } from "@/features/print/printProfile";
+import type { QueueItem, QueuePayload } from "@/lib/operator-types";
+import { buildPrintHtml, defaultPrintSheets } from "@/features/print/printProfile";
 import { QrModal } from "./QrModal";
 import { apiJson, dayStamp, mmss, rupiah } from "./utils";
 
@@ -36,36 +36,57 @@ function StageLabel({ item }: { item: QueueItem }) {
   return <span>Tahap: {STAGE_TEXT[item.stage] ?? item.stage}</span>;
 }
 
+function displayPackageName(name: string | null): string {
+  return (
+    name?.replace(/^(STRIP|KORAN)\s+/i, "").split(/\s+[—–]\s+/)[0].trim() ||
+    "Paket tidak dikenali"
+  );
+}
+
+async function waitForPrintImages(doc: Document): Promise<void> {
+  let timeout: number | undefined;
+  try {
+    await Promise.race([
+      Promise.all(
+        Array.from(doc.images).map(async (image) => {
+          if (!image.complete) {
+            await new Promise<void>((resolve, reject) => {
+              image.addEventListener("load", () => resolve(), { once: true });
+              image.addEventListener(
+                "error",
+                () => reject(new Error("Gagal memuat gambar cetak")),
+                { once: true }
+              );
+            });
+          }
+          if (!image.naturalWidth) throw new Error("Gambar cetak kosong");
+          await image.decode();
+        })
+      ),
+      new Promise<never>((_, reject) => {
+        timeout = window.setTimeout(
+          () => reject(new Error("Gambar cetak belum selesai dimuat")),
+          5000
+        );
+      }),
+    ]);
+  } finally {
+    if (timeout !== undefined) window.clearTimeout(timeout);
+  }
+}
+
 export function QueueBoard({ queue, reload, connection }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [qrSession, setQrSession] = useState<string | null>(null);
-  const [frames, setFrames] = useState<FrameRow[]>([]);
-  const [activePaper, setActivePaper] = useState("4R");
   const [showRecent, setShowRecent] = useState(false);
+  const [printSheetsByItem, setPrintSheetsByItem] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    void (async () => {
-      const [f, s] = await Promise.all([
-        apiJson<{ frames: FrameRow[] }>("/api/operator/frames"),
-        apiJson<{ settings: Record<string, string> }>("/api/operator/settings"),
-      ]);
-      if (f.ok) setFrames(f.data.frames ?? []);
-      if (s.ok) setActivePaper(s.data.settings?.["print.activePaper"] ?? "4R");
-    })();
-  }, []);
-
-  const frameById = useMemo(() => {
-    const map = new Map<string, FrameRow>();
-    for (const f of frames) map.set(f.id, f);
-    return map;
-  }, [frames]);
 
   const flash = useCallback((message: string) => {
     setNotice(message);
@@ -123,25 +144,14 @@ export function QueueBoard({ queue, reload, connection }: Props) {
       if (!ok) flash((data as { error?: string }).error ?? copy.errors.generic);
     });
 
-  const printLocal = (item: QueueItem) =>
+  const printLocal = (item: QueueItem, sheets: number) =>
     run(`${item.id}:print`, async () => {
-      const frame = item.frameId ? frameById.get(item.frameId) : null;
-      const profile = frame?.print;
-      if (!profile) {
-        flash("Profil cetak frame tidak ditemukan");
+      if (!item.sessionId || !item.frameType) {
+        flash("Frame sesi tidak ditemukan");
         return;
       }
-      if (profile.paper !== activePaper) {
-        if (
-          !window.confirm(
-            `Pastikan kertas ${profile.paper} terpasang pada printer. Lanjutkan cetak?`
-          )
-        ) {
-          return;
-        }
-      }
       const src = `${window.location.origin}/api/operator/sessions/${item.sessionId}/final`;
-      const html = buildPrintHtml(src, profile, item.packageStripsCount);
+      const html = buildPrintHtml(src, item.frameType, sheets);
       const iframe = document.createElement("iframe");
       iframe.style.position = "fixed";
       iframe.style.right = "0";
@@ -150,22 +160,49 @@ export function QueueBoard({ queue, reload, connection }: Props) {
       iframe.style.height = "0";
       iframe.style.border = "0";
       document.body.appendChild(iframe);
-      const doc = iframe.contentWindow?.document;
-      if (doc) {
-        doc.open();
-        doc.write(html);
-        doc.close();
+      const printWindow = iframe.contentWindow;
+      const doc = printWindow?.document;
+      if (!printWindow || !doc) {
+        iframe.remove();
+        flash("Gagal menyiapkan halaman cetak");
+        return;
       }
-      window.setTimeout(() => {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-        window.setTimeout(() => iframe.remove(), 60_000);
-      }, 500);
 
-      await apiJson(`/api/operator/sessions/${item.sessionId}/output-log`, {
+      try {
+        await new Promise<void>((resolve, reject) => {
+          iframe.onload = () => {
+            const loadedWindow = iframe.contentWindow;
+            if (!loadedWindow) {
+              reject(new Error("Gagal menyiapkan halaman cetak"));
+              return;
+            }
+            void waitForPrintImages(loadedWindow.document)
+              .then(() => {
+                const remove = () => iframe.remove();
+                loadedWindow.addEventListener("afterprint", remove, { once: true });
+                loadedWindow.focus();
+                loadedWindow.print();
+                window.setTimeout(remove, 60_000);
+                resolve();
+              })
+              .catch(reject);
+          };
+          iframe.onerror = () => reject(new Error("Gagal memuat halaman cetak"));
+          doc.open();
+          doc.write(html);
+          doc.close();
+        });
+      } catch (error) {
+        iframe.remove();
+        flash(error instanceof Error ? error.message : "Gagal memuat gambar hasil cetak");
+        return;
+      }
+
+      const { ok, data } = await apiJson(`/api/operator/sessions/${item.sessionId}/output-log`, {
         method: "POST",
-        body: { type: "PRINT", copies: item.packageStripsCount },
+        body: { type: "PRINT", copies: sheets },
       });
+      if (!ok) flash((data as { error?: string }).error ?? "Cetak dimulai, tetapi log gagal disimpan");
     });
 
   const sendFotocopy = (item: QueueItem) => {
@@ -217,6 +254,8 @@ export function QueueBoard({ queue, reload, connection }: Props) {
         <ul className="flex flex-col gap-3">
           {active.map((item) => {
             const noPackage = item.totalAmount <= 0;
+            const sheets =
+              printSheetsByItem[item.id] ?? defaultPrintSheets(item.packageName, item.frameType);
             const remaining =
               item.status === "PENDING"
                 ? item.expiresAt
@@ -257,7 +296,8 @@ export function QueueBoard({ queue, reload, connection }: Props) {
                   ) : (
                     <>
                       <span>
-                        {item.packageStripsCount}x Strip · {rupiah(item.totalAmount)}
+                        {item.frameType ?? item.frame?.frameType ?? "STRIP"} ·{" "}
+                        {displayPackageName(item.packageName)} · {rupiah(item.totalPrice)}
                       </span>
                       <span className="text-ink/60">{dayStamp(item.createdAt)}</span>
                       {remaining !== null && (
@@ -318,14 +358,45 @@ export function QueueBoard({ queue, reload, connection }: Props) {
                       >
                         {copy.operator.actions.showQr}
                       </Button>
-                      <Button
-                        size="xs"
-                        variant="secondary"
-                        disabled={!isReady || !item.hasFinal || busy !== null}
-                        onClick={() => printLocal(item)}
-                      >
-                        {copy.operator.actions.printLocal}
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          size="xs"
+                          variant="secondary"
+                          aria-label="Kurangi lembar cetak"
+                          disabled={sheets <= 1 || busy !== null}
+                          onClick={() =>
+                            setPrintSheetsByItem((current) => ({
+                              ...current,
+                              [item.id]: sheets - 1,
+                            }))
+                          }
+                        >
+                          -
+                        </Button>
+                        <span className="min-w-[4.5rem] text-center text-xs">{sheets} Lembar</span>
+                        <Button
+                          size="xs"
+                          variant="secondary"
+                          aria-label="Tambah lembar cetak"
+                          disabled={busy !== null}
+                          onClick={() =>
+                            setPrintSheetsByItem((current) => ({
+                              ...current,
+                              [item.id]: sheets + 1,
+                            }))
+                          }
+                        >
+                          +
+                        </Button>
+                        <Button
+                          size="xs"
+                          variant="secondary"
+                          disabled={!isReady || !item.hasFinal || busy !== null}
+                          onClick={() => printLocal(item, sheets)}
+                        >
+                          {copy.operator.actions.printLocal}
+                        </Button>
+                      </div>
                       <Button
                         size="xs"
                         variant="secondary"

@@ -5,7 +5,6 @@ import { badRequest, requireOperator } from "@/lib/operator-api";
 import { prisma } from "@/lib/prisma";
 import { analyzeFrame, FrameError } from "@/features/frames/analyze";
 import { createFrame, serializeFrame } from "@/features/frames/frame-service";
-import { suggestPrintProfile } from "@/features/frames/frame.config";
 import { getPackagePrices } from "@/lib/package-prices";
 
 function frameCategory(slotCount: number): "TWO" | "THREE" | "MANY" | null {
@@ -69,7 +68,6 @@ export async function POST(request: Request) {
     file: Buffer;
     category: "TWO" | "THREE" | "MANY";
     slots: Awaited<ReturnType<typeof analyzeFrame>>["slots"];
-    print: ReturnType<typeof suggestPrintProfile>;
   }[] = [];
   try {
     for (const file of files) {
@@ -79,12 +77,10 @@ export async function POST(request: Request) {
       if (!category) {
         return badRequest("Setiap frame harus memiliki 2 sampai 6 slot transparan");
       }
-      const paper = "4R";
       prepared.push({
         file: buffer,
         category,
         slots: analysis.slots,
-        print: suggestPrintProfile(analysis.width, analysis.height, paper),
       });
     }
   } catch (error) {
@@ -128,13 +124,6 @@ export async function POST(request: Request) {
         frameType: selectedPackage.frameType,
         isRecommended: false,
         slots: frame.slots,
-        print: {
-          dpi: frame.print.dpi,
-          paper: "4R",
-          widthIn: frame.print.widthIn,
-          heightIn: frame.print.heightIn,
-          fit: frame.print.fit,
-        },
         isExclusive: true,
         preOrderId: preOrder.id,
       });

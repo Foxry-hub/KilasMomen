@@ -26,6 +26,7 @@ export interface QueueItem {
   code: string;
   status: string;
   totalAmount: number;
+  totalPrice: number;
   packageStripsCount: number;
   paymentMethod: string | null;
   createdAt: string;
@@ -37,6 +38,9 @@ export interface QueueItem {
   sessionId: string | null;
   frameId: string | null;
   frameName: string | null;
+  frame: { frameType: "STRIP" | "KORAN" } | null;
+  frameType: "STRIP" | "KORAN" | null;
+  packageName: string | null;
   slotCount: number | null;
   photoCount: number;
   hasFinal: boolean;

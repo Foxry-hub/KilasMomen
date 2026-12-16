@@ -82,7 +82,7 @@ export default function FramePage() {
             {copy.kiosk.frame.title}
           </h1>
           <span className="border-2 border-ink bg-brand-yellow px-3 py-1 font-display uppercase">
-            {data?.frameType === "KORAN" ? "KORAN (4R FULL)" : "STRIP (2x6)"}
+            {data?.frameType === "KORAN" ? "KORAN (A4 FULL)" : "STRIP (2x6)"}
           </span>
         </div>
       </header>

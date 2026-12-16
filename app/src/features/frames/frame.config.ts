@@ -125,3 +125,50 @@ export function suggestPrintProfile(
     warnings,
   };
 }
+
+export function suggestFramePrintProfile(
+  frameWidth: number,
+  frameHeight: number,
+  frameType: "STRIP" | "KORAN",
+  minDpiWarn = 150
+): PrintSuggestion {
+  const paper: "4R" | "A4" = frameType === "KORAN" ? "A4" : "4R";
+  const preset = PAPER_PRESETS[paper];
+  const portrait = frameHeight >= frameWidth;
+  const widthIn = portrait ? preset.widthIn : preset.heightIn;
+  const heightIn = portrait ? preset.heightIn : preset.widthIn;
+  const frameRatio = Math.max(frameWidth, frameHeight) / Math.min(frameWidth, frameHeight);
+  const presetRatio = Math.max(preset.widthIn, preset.heightIn) / Math.min(preset.widthIn, preset.heightIn);
+  const hasMargins = Math.abs(presetRatio - frameRatio) / presetRatio > 0.03;
+  const dpi = effectiveDpi(frameWidth, frameHeight, paper);
+  const warnings: string[] = [];
+
+  if (hasMargins) warnings.push("Ada margin putih pada kertas ini");
+  if (dpi < minDpiWarn) warnings.push("Resolusi rendah untuk kertas ini");
+
+  return {
+    dpi: Math.round(dpi),
+    paper,
+    widthIn,
+    heightIn,
+    fit: hasMargins ? "CONTAIN" : "COVER",
+    effectiveDpi: Math.round(dpi),
+    upscale: dpi < 300,
+    warnings,
+  };
+}
+
+export function framePrintProfile(
+  frameWidth: number,
+  frameHeight: number,
+  frameType: "STRIP" | "KORAN",
+  minDpiWarn = 150
+): PrintProfile {
+  const { dpi, paper, widthIn, heightIn, fit } = suggestFramePrintProfile(
+    frameWidth,
+    frameHeight,
+    frameType,
+    minDpiWarn
+  );
+  return { dpi, paper, widthIn, heightIn, fit };
+}

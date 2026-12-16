@@ -125,7 +125,7 @@ export default function PaymentPage() {
           <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-6 md:grid-cols-2">
             {([
               ["STRIP", "STRIP (2x6)", "Strip memanjang klasik (2 strip per lembar 4R)."],
-              ["KORAN", "KORAN (4R FULL)", "Cetak satu halaman penuh bergaya koran/poster."],
+              ["KORAN", "KORAN (A4 FULL)", "Cetak satu halaman penuh bergaya koran/poster."],
             ] as const).map(([type, title, description]) => (
               <button
                 key={type}
@@ -188,7 +188,7 @@ export default function PaymentPage() {
               <div className="flex items-center justify-between border-b-4 border-ink pb-3">
                 <span className="font-display text-xl uppercase">
                   {selectedPackage?.name ??
-                    (data?.frameType === "KORAN" ? "KORAN (4R FULL)" : "STRIP (2x6)")}
+                    (data?.frameType === "KORAN" ? "KORAN (A4 FULL)" : "STRIP (2x6)")}
                 </span>
                 <span className="font-mono text-2xl font-bold">
                   {rupiah(data?.totalAmount ?? 0)}

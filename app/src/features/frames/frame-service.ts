@@ -8,12 +8,11 @@ import type { Frame } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SETTING_KEYS, getSetting } from "@/lib/settings";
 import { isValidSlotCountForCategory, type FrameCategory } from "@/lib/constants";
-import { THUMB_MAX_SIDE, suggestPrintProfile } from "./frame.config";
+import { framePrintProfile, THUMB_MAX_SIDE } from "./frame.config";
 import { isSlotWithinCanvasTolerance } from "./oriented-slot.mjs";
 import {
   analyzeFrame,
   buildAnalysis,
-  formatLabel,
   makeThumb,
   parseSlotsConfig,
   serializeSlotsConfig,
@@ -79,17 +78,19 @@ export interface FrameRow {
 
 export function serializeFrame(frame: Frame): FrameRow {
   const config = parseSlotsConfig(frame.slotsConfig);
+  const frameType = frame.frameType === "KORAN" ? "KORAN" : "STRIP";
   const overlayPath = frame.overlayPath;
   const thumbnailPath = frame.thumbnailPath ?? overlayPath;
+  const orientation = frame.canvasHeight >= frame.canvasWidth ? "Potret" : "Lansekap";
   return {
     id: frame.id,
     name: frame.name,
     category: frame.category,
-    frameType: frame.frameType === "KORAN" ? "KORAN" : "STRIP",
+    frameType,
     isRecommended: frame.isRecommended,
     slotCount: frame.slotCount,
     slots: config?.slots ?? [],
-    print: config?.print ?? null,
+    print: framePrintProfile(frame.canvasWidth, frame.canvasHeight, frameType),
     canvasWidth: frame.canvasWidth,
     canvasHeight: frame.canvasHeight,
     overlayPath,
@@ -98,7 +99,7 @@ export function serializeFrame(frame: Frame): FrameRow {
     isExclusive: frame.isExclusive,
     preOrderId: frame.preOrderId,
     sortOrder: frame.sortOrder,
-    formatLabel: formatLabel(frame.canvasWidth, frame.canvasHeight, config?.print.paper ?? "4R"),
+    formatLabel: `${frameType === "KORAN" ? "A4" : "2x6"} ${orientation}`,
     overlayUrl: `/api/media/${overlayPath}`,
     thumbnailUrl: `/api/media/${thumbnailPath}`,
   };
@@ -110,9 +111,8 @@ export interface CreateFrameInput {
   category: FrameCategory;
   frameType: "STRIP" | "KORAN";
   isRecommended: boolean;
-  /** Slot/profil yang disesuaikan operator (opsional; divalidasi terhadap hasil analisis). */
+  /** Slot yang disesuaikan operator (opsional; divalidasi terhadap hasil analisis). */
   slots?: Slot[];
-  print?: PrintProfileConfig;
   isExclusive?: boolean;
   preOrderId?: string | null;
 }
@@ -208,20 +208,12 @@ export async function createFrame(input: CreateFrameInput): Promise<Frame> {
 
   const id = randomUUID();
   await fs.mkdir(FRAMES_DIR, { recursive: true });
-  const suggestion = suggestPrintProfile(
+  const print = framePrintProfile(
     result.width,
     result.height,
-    ctx.activePaper,
+    input.frameType,
     ctx.minDpiWarn
   );
-  const print: PrintProfileConfig =
-    input.print ?? {
-      dpi: suggestion.dpi,
-      paper: suggestion.paper,
-      widthIn: suggestion.widthIn,
-      heightIn: suggestion.heightIn,
-      fit: suggestion.fit,
-    };
   const config: SlotsConfig = { version: 2, slots, print };
 
   const overlayFile = path.join(FRAMES_DIR, `${id}.png`);

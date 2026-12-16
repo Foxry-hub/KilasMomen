@@ -3,13 +3,8 @@ import { NextResponse } from "next/server";
 import { badRequest, conflict, notFound, requireOperator } from "@/lib/operator-api";
 import { prisma } from "@/lib/prisma";
 import { categoryForSlotCount, frameTypeSchema } from "@/lib/constants";
-import {
-  FrameError,
-  parseSlotsConfig,
-  serializeSlotsConfig,
-  type PrintProfileConfig,
-  type Slot,
-} from "@/features/frames/analyze";
+import { FrameError, parseSlotsConfig, serializeSlotsConfig, type Slot } from "@/features/frames/analyze";
+import { framePrintProfile } from "@/features/frames/frame.config";
 import {
   normalizeFrameSlots,
   serializeFrame,
@@ -34,7 +29,6 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     isActive?: unknown;
     sortOrder?: unknown;
     slots?: unknown;
-    print?: unknown;
   };
 
   const config = parseSlotsConfig(frame.slotsConfig);
@@ -43,7 +37,11 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   const parsedFrameType =
     body.frameType === undefined ? null : frameTypeSchema.safeParse(body.frameType);
   if (parsedFrameType && !parsedFrameType.success) return badRequest("Tipe frame tidak valid");
-  const frameType = parsedFrameType?.success ? parsedFrameType.data : frame.frameType;
+  const frameType = parsedFrameType?.success
+    ? parsedFrameType.data
+    : frame.frameType === "KORAN"
+      ? "KORAN"
+      : "STRIP";
   const nextSlotCount =
     body.slotCount === undefined ? currentSlots.length : Number(body.slotCount);
   const nextCategory = categoryForSlotCount(nextSlotCount);
@@ -75,10 +73,7 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     if (bad) return badRequest("Ada slot di luar kanvas atau terlalu kecil");
   }
 
-  const nextPrint: PrintProfileConfig =
-    body.print && typeof body.print === "object"
-      ? { ...(config?.print ?? {}), ...(body.print as PrintProfileConfig) }
-      : config?.print ?? { dpi: 300, paper: "4R", widthIn: 4, heightIn: 6, fit: "CONTAIN" };
+  const nextPrint = framePrintProfile(frame.canvasWidth, frame.canvasHeight, frameType);
 
   const updated = await prisma.frame.update({
     where: { id },

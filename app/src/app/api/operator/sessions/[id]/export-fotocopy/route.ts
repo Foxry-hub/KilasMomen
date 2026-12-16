@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { notFound, requireOperator } from "@/lib/operator-api";
 import { exportForFotocopy, getSession } from "@/lib/session-output";
-import { parseSlotsConfig } from "@/features/frames/analyze";
+import { framePrintProfile } from "@/features/frames/frame.config";
 import { prisma } from "@/lib/prisma";
 import { OUTPUT_TYPE } from "@/lib/constants";
 
@@ -17,8 +17,11 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
   const session = await getSession(id);
   if (!session?.finalImagePath || !session.frame) return notFound("Hasil final belum tersedia");
 
-  const config = parseSlotsConfig(session.frame.slotsConfig);
-  const paper = config?.print.paper ?? "4R";
+  const paper = framePrintProfile(
+    session.frame.canvasWidth,
+    session.frame.canvasHeight,
+    session.frame.frameType === "KORAN" ? "KORAN" : "STRIP"
+  ).paper;
 
   const result = await exportForFotocopy({
     sessionId: id,

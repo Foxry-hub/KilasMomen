@@ -4,22 +4,41 @@
 import { prisma } from "./prisma";
 import { TRANSACTION_STATUS } from "./constants";
 import { isPublicLinkValid, type EventInfo } from "./event-window";
+import { getPackagePrices } from "./package-prices";
+import { resolveQueuePackageName } from "./operator-package";
 import type { ProcessingStage, QueueItem, QueuePayload } from "./operator-types";
 
 export type { ProcessingStage, QueueItem, QueuePayload };
 
 const include = {
+  preOrder: { select: { packageLabel: true, packageType: true } },
   session: {
     include: {
       photos: { select: { shotIndex: true }, orderBy: { shotIndex: "asc" } },
       frame: {
-        select: { id: true, name: true, slotCount: true, canvasWidth: true, canvasHeight: true },
+        select: {
+          id: true,
+          name: true,
+          frameType: true,
+          slotCount: true,
+          canvasWidth: true,
+          canvasHeight: true,
+        },
       },
     },
   },
 } as const;
 
 type Row = Awaited<ReturnType<typeof fetchRows>>[number];
+
+function getFrameType(row: Row): "STRIP" | "KORAN" | null {
+  const sessionFrameType = row.session?.frame?.frameType;
+  if (sessionFrameType === "KORAN" || sessionFrameType === "STRIP") return sessionFrameType;
+
+  const storedType = row.orderType === "PO" ? row.preOrder?.packageType : row.frameType;
+  if (storedType === "KORAN" || storedType === "STRIP") return storedType;
+  return null;
+}
 
 function fetchRows() {
   return prisma.transaction.findMany({
@@ -38,15 +57,17 @@ export function deriveStage(row: Row): ProcessingStage | null {
   return "READY";
 }
 
-export function toQueueItem(row: Row, info: EventInfo): QueueItem {
+export function toQueueItem(row: Row, info: EventInfo, packageName: string | null): QueueItem {
   const now = Date.now();
   const ageMs = now - row.createdAt.getTime();
   const hasFinal = Boolean(row.session?.finalImagePath);
+  const frameType = getFrameType(row);
   return {
     id: row.id,
     code: row.code,
     status: row.status,
     totalAmount: row.totalAmount,
+    totalPrice: row.totalAmount,
     packageStripsCount: row.packageStripsCount,
     paymentMethod: row.paymentMethod,
     createdAt: row.createdAt.toISOString(),
@@ -61,6 +82,11 @@ export function toQueueItem(row: Row, info: EventInfo): QueueItem {
     sessionId: row.session?.id ?? null,
     frameId: row.session?.frameId ?? null,
     frameName: row.session?.frame?.name ?? null,
+    frame: row.session?.frame
+      ? { frameType: row.session.frame.frameType === "KORAN" ? "KORAN" : "STRIP" }
+      : null,
+    frameType,
+    packageName,
     slotCount: row.session?.frame?.slotCount ?? null,
     photoCount: row.session?.photos.length ?? 0,
     hasFinal,
@@ -89,17 +115,27 @@ const ACTIVE: string[] = [
 const STATUS_ORDER: Record<string, number> = { PENDING: 0, PROCESSING: 1, PAID: 2 };
 
 export async function listQueue(info: EventInfo): Promise<QueuePayload> {
-  const rows = await fetchRows();
+  const [rows, packages] = await Promise.all([fetchRows(), getPackagePrices()]);
   const active: QueueItem[] = [];
   const recent: QueueItem[] = [];
   let completed = 0;
   let cancelled = 0;
 
   for (const row of rows) {
+    const frameType = getFrameType(row);
+    const packageName = resolveQueuePackageName(
+      row.orderType,
+      frameType,
+      row.packagePriceId,
+      row.preOrder?.packageLabel ?? null,
+      row.totalAmount,
+      packages
+    );
+    const item = toQueueItem(row, info, packageName);
     if (ACTIVE.includes(row.status)) {
-      active.push(toQueueItem(row, info));
+      active.push(item);
     } else {
-      recent.push(toQueueItem(row, info));
+      recent.push(item);
       if (row.status === TRANSACTION_STATUS.COMPLETED) completed++;
       if (row.status === TRANSACTION_STATUS.CANCELLED) cancelled++;
     }

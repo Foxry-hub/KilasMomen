@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { copy } from "@/lib/copy.id";
 import { Button } from "@/components/ui/Button";
-import type { FrameRow, PrintProfileConfig, Slot } from "@/lib/operator-types";
+import type { FrameRow, Slot } from "@/lib/operator-types";
+import { suggestFramePrintProfile } from "@/features/frames/frame.config";
 import { FramePreview } from "./FramePreview";
 
 interface Suggestion {
@@ -87,11 +88,10 @@ export function FrameUploadForm({
     if (success && !name) setName(next.name.replace(/\.png$/i, "").slice(0, 40));
   };
 
-  const printProfile: PrintProfileConfig | null = useMemo(() => {
+  const printSuggestion = useMemo(() => {
     if (!analysis) return null;
-    const s = analysis.printSuggestion;
-    return { dpi: s.dpi, paper: s.paper, widthIn: s.widthIn, heightIn: s.heightIn, fit: s.fit };
-  }, [analysis]);
+    return suggestFramePrintProfile(analysis.width, analysis.height, frameType);
+  }, [analysis, frameType]);
 
   const save = async () => {
     if (!file || !analysis) return;
@@ -112,7 +112,6 @@ export function FrameUploadForm({
     form.append("slotCount", String(slotCount));
     form.append("isRecommended", isRecommended ? "true" : "false");
     form.append("slots", JSON.stringify(slots));
-    if (printProfile) form.append("print", JSON.stringify(printProfile));
     const res = await fetch("/api/operator/frames", { method: "POST", body: form });
     const data = (await res.json().catch(() => ({}))) as FrameRow & { error?: string };
     setBusy(false);
@@ -187,11 +186,11 @@ export function FrameUploadForm({
                 <dd className="font-mono">{analysis.slots.length}</dd>
                 <dt className="font-display uppercase">Profil cetak</dt>
                 <dd className="font-mono">
-                  {analysis.printSuggestion.paper} · {analysis.printSuggestion.widthIn}×
-                  {analysis.printSuggestion.heightIn} in
+                  {printSuggestion?.paper} · {printSuggestion?.widthIn}×
+                  {printSuggestion?.heightIn} in
                 </dd>
                 <dt className="font-display uppercase">DPI efektif</dt>
-                <dd className="font-mono">{Math.round(analysis.effectiveDpi)}</dd>
+                <dd className="font-mono">{printSuggestion?.effectiveDpi}</dd>
               </dl>
 
               {analysis.upscale && (

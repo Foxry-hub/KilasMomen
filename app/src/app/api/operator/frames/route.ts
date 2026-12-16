@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { badRequest, requireOperator } from "@/lib/operator-api";
 import { prisma } from "@/lib/prisma";
 import { categoryForSlotCount, frameTypeSchema } from "@/lib/constants";
-import { FrameError, type PrintProfileConfig, type Slot } from "@/features/frames/analyze";
+import { FrameError, type Slot } from "@/features/frames/analyze";
 import { createFrame, serializeFrame } from "@/features/frames/frame-service";
 
 /** Daftar semua frame (termasuk nonaktif) untuk panel operator (§9). */
@@ -41,14 +41,11 @@ export async function POST(request: Request) {
   const isRecommended = String(form.get("isRecommended") ?? "false") === "true";
 
   let slots: unknown;
-  let print: unknown;
   try {
     const rawSlots = form.get("slots");
     if (typeof rawSlots === "string") slots = JSON.parse(rawSlots);
-    const rawPrint = form.get("print");
-    if (typeof rawPrint === "string") print = JSON.parse(rawPrint);
   } catch {
-    return badRequest("Data slot/profil tidak valid");
+    return badRequest("Data slot tidak valid");
   }
   if (Array.isArray(slots) && slots.length !== slotCount) {
     return badRequest("Jumlah slot berbeda dari pilihan");
@@ -63,7 +60,6 @@ export async function POST(request: Request) {
       frameType: frameTypeParsed.data,
       isRecommended,
       slots: Array.isArray(slots) ? (slots as Slot[]) : undefined,
-      print: print && typeof print === "object" ? (print as PrintProfileConfig) : undefined,
     });
     return NextResponse.json(serializeFrame(frame), { status: 201 });
   } catch (error) {

@@ -3,6 +3,7 @@
  * Kios menurunkan layar dari data ini, bukan dari kolom `step`.
  */
 import type { Prisma } from "@prisma/client";
+import { framePrintProfile } from "@/features/frames/frame.config";
 
 export type KioskTransaction = Prisma.TransactionGetPayload<{
   include: {
@@ -89,36 +90,14 @@ export interface KioskSlot {
   rotation?: number;
 }
 
-export interface KioskPrintProfile {
-  dpi: number;
-  paper: string;
-  widthIn: number;
-  heightIn: number;
-  fit: string;
-}
-
-function parseSlotsConfig(raw: string): {
-  slots: KioskSlot[];
-  print: KioskPrintProfile | null;
-} {
+function parseSlotsConfig(raw: string): { slots: KioskSlot[] } {
   try {
-    const parsed = JSON.parse(raw) as { slots?: unknown; print?: unknown };
+    const parsed = JSON.parse(raw) as { slots?: unknown };
     const slots = Array.isArray(parsed?.slots)
       ? (parsed.slots as KioskSlot[]).filter(
           (s) => s && [s.x, s.y, s.w, s.h].every((n) => typeof n === "number" && Number.isFinite(n))
         )
       : [];
-    const p = parsed?.print as Partial<KioskPrintProfile> | undefined;
-    const print =
-      p && typeof p.dpi === "number" && typeof p.paper === "string"
-        ? {
-            dpi: p.dpi,
-            paper: p.paper,
-            widthIn: Number(p.widthIn) || 0,
-            heightIn: Number(p.heightIn) || 0,
-            fit: typeof p.fit === "string" ? p.fit : "CONTAIN",
-          }
-        : null;
     return {
       slots: slots.map((slot) => ({
         ...slot,
@@ -126,10 +105,9 @@ function parseSlotsConfig(raw: string): {
           ? slot.rotation
           : 0,
       })),
-      print,
     };
   } catch {
-    return { slots: [], print: null };
+    return { slots: [] };
   }
 }
 
@@ -181,7 +159,11 @@ export function buildKioskStatus(t: KioskTransaction): KioskStatusView {
                   overlayUrl: s.frame.isExclusive
                     ? `/api/media/${s.frame.overlayPath}?transactionId=${encodeURIComponent(t.id)}`
                     : `/api/media/${s.frame.overlayPath}`,
-                  print: cfg.print,
+                  print: framePrintProfile(
+                    s.frame.canvasWidth,
+                    s.frame.canvasHeight,
+                    s.frame.frameType === "KORAN" ? "KORAN" : "STRIP"
+                  ),
                 }
               : null,
             photoCount: s.photos.length,
